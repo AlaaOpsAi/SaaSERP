@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import type { Booking, ContractField } from '../api';
 import { money, num } from '../format';
 import { t } from '../i18n';
-import { EventDateFilter, YmdRange } from './DateRange';
+import { YmdRange } from './DateRange';
 import { StatusBadge } from './ui';
 
 /**
@@ -37,6 +37,12 @@ export interface GridColumn {
   internal?: boolean;
   /** The header with the Excel SYSTEM sheet's line break ("\n"), when it is on 2 lines there (customer comment 11). */
   head?: string;
+  /** A heading shared by side-by-side columns, shown in the totals line above them (EVENT DATE over Y | M | D). */
+  group?: string;
+  /** Sort by this instead of the shown value (EVENT Y sorts by the whole date). */
+  sortKey?: (b: Booking) => number | undefined;
+  /** Its ▾ has the FROM / TO period boxes under the tick-list (EVENT Y). */
+  withRange?: boolean;
 }
 
 const blank = (v: Value) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
@@ -58,13 +64,10 @@ const eventKey = (b: Booking) => {
   if (b.event_y == null) return undefined;
   return b.event_m == null ? String(b.event_y) : `${b.event_y}-${pad2(b.event_m)}`;
 };
-/** The event date as shown: the full date, or the known parts, "2027 | 03 | —". */
-const eventCell = (b: Booking) => {
-  if (b.event_date) return ymd(b.event_date);
-  if (!hasEventPart(b)) return '—';
-  const part = (v: number | null, w: number) => (v == null ? '—' : String(v).padStart(w, '0'));
-  return `${part(b.event_y, 4)} | ${part(b.event_m, 2)} | ${part(b.event_d, 2)}`;
-};
+/** One part of the event date as text for the tick-lists (blank while not known). */
+const part = (v: number | null | undefined) => (v == null ? undefined : String(v));
+/** The whole event date as a number for sorting: year, then month, then day (unknown parts first). */
+const eventSort = (b: Booking) => (b.event_y == null ? undefined : b.event_y * 10000 + (b.event_m ?? 0) * 100 + (b.event_d ?? 0));
 /** Dates as numbers, year first like the Y | M | D columns of the daily report: 2026-12-13. */
 export const ymd = (v: string | null | undefined) => (v ? v.slice(0, 10) : '');
 const localDay = (iso: string | null) => {
@@ -93,7 +96,10 @@ export function contractColumns(o: { eventLabel: (c: string | null) => string; s
       // One line (user request 2026-11-19): the "no signed copy" warning is an icon beside the status.
       cell: (b) => <><StatusBadge status={b.status} />{b.signed_missing && <span className="flag icon-only" title={t('Signed contract missing')} aria-label={t('Signed contract missing')}><AlertTriangle className="ico" aria-hidden /></span>}</>,
     },
-    { id: 'event_date', label: 'EVENT Y | M | D', kind: 'date', get: eventKey, cell: eventCell, fmt: (v) => String(v), standard: true },
+    // EVENT DATE as three columns, like the contract form (user request 2026-12-02): each with its own tick-list.
+    { id: 'event_y', label: 'EVENT Y', head: 'Y', group: 'EVENT DATE', kind: 'text', get: (b) => part(b.event_y), sortKey: eventSort, withRange: true, standard: true },
+    { id: 'event_m', label: 'EVENT M', head: 'M', group: 'EVENT DATE', kind: 'text', get: (b) => part(b.event_m), standard: true },
+    { id: 'event_d', label: 'EVENT D', head: 'D', group: 'EVENT DATE', kind: 'text', get: (b) => part(b.event_d), standard: true },
     { id: 'year', label: 'Y', kind: 'text', get: yearKey },
     { id: 'month', label: 'Y | M', kind: 'text', get: (b) => monthKey(b) },
     { id: 'venue', label: 'HOTEL LOC', head: 'HOTEL\nLOC', kind: 'text', get: (b) => orUndef(b.venue_name), standard: true },
@@ -151,37 +157,35 @@ export function compareKeys(c: GridColumn, a: string, b: string, aLabel: string,
   if ((a === '') !== (b === '')) return a === '' ? 1 : -1;
   if (c.id === 'status') return STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b);
   if (c.id === 'month' || c.id === 'year') return a.localeCompare(b);
+  if (c.id === 'event_y' || c.id === 'event_m' || c.id === 'event_d') return Number(a) - Number(b);
   return aLabel.localeCompare(bLabel);
 }
 
-export type Range = {
-  min?: string; max?: string; /** The Y | M | D cells as typed, for the date boxes. */ from?: string[]; to?: string[];
-  /** EVENT filter (2026-12-02): Y, M and D each picked alone or together; every part picked must equal the contract's. */
-  match?: { y?: number; m?: number; d?: number };
-};
-const hasMatch = (r?: Range) => Boolean(r?.match && (r.match.y || r.match.m || r.match.d));
+export type Range = { min?: string; max?: string; /** The Y | M | D cells as typed, for the date boxes. */ from?: string[]; to?: string[] };
+/** EVENT Y's filter: years ticked and / or a FROM / TO period. */
+export type YearFilter = { list?: string[]; range?: Range };
+const rangeSet = (r?: Range) => Boolean(r && (r.min || r.max));
 
 const inList: FilterFn<Booking> = (row, id, picked: string[]) => picked.includes(String(row.getValue(id) ?? ''));
 inList.autoRemove = (v) => !Array.isArray(v) || v.length === 0;
-const inRange: FilterFn<Booking> = (row, id, r: Range) => {
-  if (hasMatch(r)) {
-    const b = row.original;
-    const { y, m, d } = r.match!;
-    if ((y && b.event_y !== y) || (m && b.event_m !== m) || (d && b.event_d !== d)) return false;
-    if (!r.min && !r.max) return true;
-  }
-  const v = row.getValue<Value>(id);
+/** Whether a value is in a FROM / TO range. Numbers compare as numbers, dates as yyyy-mm-dd text; an
+ *  event date known only to the year or month (2027, 2027-03) is that whole period and matches when
+ *  the period overlaps the range. */
+function within(v: Value, r: Range) {
   if (blank(v)) return false;
-  // Numbers compare as numbers, dates as yyyy-mm-dd text. An event date known only to the year
-  // or month (2027, 2027-03) is that whole period: it matches when the period overlaps the range.
   const s = String(v);
   const first = s.length === 4 ? `${s}-01-01` : s.length === 7 ? `${s}-01` : s;
   const last = s.length === 4 ? `${s}-12-31` : s.length === 7 ? `${s}-31` : s.slice(0, 10);
   const over = (x: string) => (typeof v === 'number' ? v >= Number(x) : last >= x);
   const under = (x: string) => (typeof v === 'number' ? v <= Number(x) : first <= x);
   return (!r.min || over(r.min)) && (!r.max || under(r.max));
-};
-inRange.autoRemove = (v: Range | undefined) => !v || ((v.min ?? '') === '' && (v.max ?? '') === '' && !hasMatch(v));
+}
+const inRange: FilterFn<Booking> = (row, id, r: Range) => within(row.getValue<Value>(id), r);
+inRange.autoRemove = (v: Range | undefined) => !rangeSet(v);
+/** EVENT Y: the years ticked, and the whole event date inside the FROM / TO period. */
+const yearFilter: FilterFn<Booking> = (row, id, f: YearFilter) =>
+  (!f.list || f.list.includes(String(row.getValue(id) ?? ''))) && (!rangeSet(f.range) || within(eventKey(row.original), f.range!));
+yearFilter.autoRemove = (f: YearFilter | undefined) => !f || (!f.list && !rangeSet(f.range));
 /** A list of dates (meetings, follow-ups): any of them in the range. */
 const anyInRange: FilterFn<Booking> = (row, id, r: Range) =>
   (row.getValue<string[]>(id) ?? []).some((d) => (!r.min || d >= r.min) && (!r.max || d <= r.max));
@@ -229,9 +233,11 @@ export function useContractTable(rows: Booking[], columns: GridColumn[], state: 
     accessorFn: c.get,
     header: c.label,
     meta: c,
-    filterFn: c.kind === 'text' ? inList : c.kind === 'dates' ? anyInRange : inRange,
+    filterFn: c.withRange ? yearFilter : c.kind === 'text' ? inList : c.kind === 'dates' ? anyInRange : inRange,
     sortUndefined: 'last',
-    sortingFn: c.kind === 'text' ? 'alphanumeric' : 'basic',
+    sortingFn: c.sortKey
+      ? (a, b) => (c.sortKey!(a.original) ?? 0) - (c.sortKey!(b.original) ?? 0)
+      : c.kind === 'text' ? 'alphanumeric' : 'basic',
     cell: (ctx) => (c.cell ? c.cell(ctx.row.original) : showValue(c, ctx.getValue()) || '—'),
   })), [columns]);
 
@@ -262,20 +268,19 @@ export const metaOf = (c: Column<Booking, unknown>) => c.columnDef.meta as GridC
 
 /** Words for an active filter, for the chips above the table. */
 export function describeFilter(c: GridColumn, v: unknown): string {
-  if (Array.isArray(v)) {
-    const names = v.map((x) => showValue(c, x === '' ? undefined : x) || t('(blank)'));
-    return `${c.label}: ${names.length > 3 ? t('{n} values', { n: names.length }) : names.join(', ')}`;
+  const list = (vals: unknown[]) => {
+    const names = vals.map((x) => showValue(c, x === '' ? undefined : (x as Value)) || t('(blank)'));
+    return names.length > 3 ? t('{n} values', { n: names.length }) : names.join(', ');
+  };
+  if (Array.isArray(v)) return `${c.label}: ${list(v)}`;
+  const f = (x?: string) => (x ? (c.kind === 'date' || c.kind === 'dates' || c.withRange ? x : showValue(c, Number(x))) : '');
+  const range = (r: Range) => (r.min && r.max ? `${f(r.min)} – ${f(r.max)}` : r.min ? `≥ ${f(r.min)}` : `≤ ${f(r.max)}`);
+  if (c.withRange) {
+    const y = v as YearFilter;
+    return `${c.label}: ${[y.list && list(y.list), rangeSet(y.range) && range(y.range!)].filter(Boolean).join(' · ')}`;
   }
   const r = v as Range;
-  if (hasMatch(r)) {
-    const { y, m, d } = r.match!;
-    const parts = [y && `Y ${y}`, m && `M ${m}`, d && `D ${d}`].filter(Boolean).join(' ');
-    const range = r.min || r.max ? ` · ${r.min ?? '…'} – ${r.max ?? '…'}` : '';
-    return `${c.label}: ${parts}${range}`;
-  }
-  const f = (x?: string) => (x ? (c.kind === 'date' || c.kind === 'dates' ? x : showValue(c, Number(x))) : '');
-  if (r.min && r.max) return `${c.label}: ${f(r.min)} – ${f(r.max)}`;
-  return r.min ? `${c.label} ≥ ${f(r.min)}` : `${c.label} ≤ ${f(r.max)}`;
+  return r.min && r.max ? `${c.label}: ${range(r)}` : `${c.label} ${range(r)}`;
 }
 
 /** The Excel-style drop-down under a column header: sort, then a tick-list or from / to. */
@@ -329,9 +334,10 @@ export function ColumnFilter({ column, onDefault }: { column: Column<Booking, un
               <ArrowUpAZ className="ico" aria-hidden /> {meta.kind === 'text' ? t('Z → A') : t('Largest first')}
             </button>
           </div>
-          {meta.kind === 'text'
+          {meta.withRange
+            ? <YearAndRange column={column} meta={meta} search={search} setSearch={setSearch} value={draft as YearFilter | undefined} onChange={setDraft} />
+            : meta.kind === 'text'
             ? <ValueList column={column} meta={meta} search={search} setSearch={setSearch} picked={draft as string[] | undefined} onChange={setDraft} />
-            : isDate && meta.id === 'event_date' ? <EventDateFilter value={draft as Range | undefined} onChange={setDraft} />
             : isDate ? <YmdRange value={draft as Range | undefined} onChange={setDraft} />
               : <RangeFilter value={draft as Range | undefined} onChange={setDraft} />}
           {/* DEFAULT SETTINGS (customer comment 12): this column's filter and sort back to the company's standard view. */}
@@ -357,7 +363,8 @@ function ValueList({ column, meta, search, setSearch, picked, onChange }: {
   // Every value the other filters leave, plus any already picked, A → Z as shown.
   const values = useMemo(() => {
     const keys = new Set<string>([...facets.keys()].map((k) => String(k ?? '')));
-    for (const v of (column.getFilterValue() as string[] | undefined) ?? []) keys.add(v);
+    const applied = column.getFilterValue() as string[] | YearFilter | undefined;
+    for (const v of (Array.isArray(applied) ? applied : applied?.list) ?? []) keys.add(v);
     return [...keys].filter((k) => k !== '\u0000none')
       .map((k) => ({ key: k, label: showValue(meta, k === '' ? undefined : k) || t('(blank)'), count: facets.get(k === '' ? undefined : k) ?? 0 }))
       .sort((a, b) => compareKeys(meta, a.key, b.key, a.label, b.label));
@@ -388,6 +395,21 @@ function ValueList({ column, meta, search, setSearch, picked, onChange }: {
         {shown.length === 0 && <div className="small muted">{t('No values')}</div>}
         {shown.length > 400 && <div className="small muted">{t('Type to find more…')}</div>}
       </div>
+    </>
+  );
+}
+
+/** EVENT Y's ▾: the years as a tick-list, and under it the FROM / TO period boxes; OK applies both. */
+function YearAndRange({ column, meta, search, setSearch, value, onChange }: {
+  column: Column<Booking, unknown>; meta: GridColumn; search: string; setSearch: (s: string) => void;
+  value: YearFilter | undefined; onChange: (v: YearFilter | undefined) => void;
+}) {
+  const set = (next: YearFilter) => onChange(next.list || rangeSet(next.range) ? next : undefined);
+  return (
+    <>
+      <ValueList column={column} meta={meta} search={search} setSearch={setSearch} picked={value?.list}
+        onChange={(list) => set({ ...value, list })} />
+      <YmdRange value={value?.range} onChange={(range) => set({ ...value, range })} />
     </>
   );
 }

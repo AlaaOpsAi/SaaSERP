@@ -971,3 +971,9 @@ button.edit-btn:hover { background: #333; }
   margin-inline-start: -12px; padding-inline-start: 0; border-inline-start: none;
   border-start-start-radius: 0; border-end-start-radius: 0;
 }
+/* (5) EVENT DATE over its three columns Y | M | D, in the totals line (which has no totals there). */
+.grid-wrap .contract-grid thead .totals-row th.group-head {
+  text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-2); vertical-align: bottom; padding-bottom: 3px;
+  box-shadow: inset 0 -1px 0 var(--border-strong), inset 1px 0 0 var(--border), inset -1px 0 0 var(--border);
+}

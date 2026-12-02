@@ -757,6 +757,25 @@ Waiting for "build it".
 
 **Follow-up (2026-12-02):** the first column's line should be the same thin line as the other columns, and the table had too much room on its left. Now its line is the normal 1 px column line (no thick line, no shadow). The table starts at the window's left edge, as it does on the right; it was 23 px in. Checked locally, both at rest and scrolled sideways. Deployed to sell-x.co (2026-12-02): commit `bc0f3b8`, after a backup (`saaserp-20261202-161103.dump` plus uploads).
 
+## Contract list: EVENT DATE as three columns Y | M | D (user request 2026-12-02), built
+
+**Request:** like the new contract form, the event date in the list should be 3 columns under an EVENT DATE group, so the list can be filtered by the year column, the month column or the day column.
+
+**Plan (the user said "Build it"):**
+- The one "EVENT Y | M | D" column becomes three side-by-side columns: **Y**, **M**, **D**, under a shared **EVENT DATE** heading. The heading goes in the totals line above them (it has no totals there), so the header doesn't get taller.
+- Each has its own ▾ tick-list filter, as in Excel: the years, the months 1–12, the days 1–31, plus (blank) for "not known yet".
+- **Y** ▾ also keeps the FROM / TO period boxes; the MATCH row is removed, since the three columns now do that job.
+- Sorting: Y sorts by the whole date (Y, then M, then D), M by month, D by day.
+- The three are in the standard view where EVENT is now. Saved views that had the old EVENT column get the three instead (its filter is dropped).
+- The Excel export already has EVENT Y / M / D. The separate report columns "Y" and "Y | M" (enquiry date when there's no event date) stay as they are.
+
+**Built (2026-12-02), not yet committed or deployed:**
+- Rollback point: tag `rollback/2026-12-02-before-event-ymd-columns` (pushed).
+- `components/ContractGrid.tsx`: columns `event_y`, `event_m`, `event_d` (labels EVENT Y / M / D, headers Y / M / D, group EVENT DATE), tick-list filters in number order; Y also has FROM / TO (filter value `{ list, range }`) and sorts by the whole date.
+- `pages/Bookings.tsx`: the EVENT DATE heading spans the group in the totals line; saved views with the old `event_date` column get the three columns in its place (sort moved to Y, old filter dropped); `?sort=event_date` links sort by Y.
+- `components/DateRange.tsx`: the MATCH filter from earlier today is removed.
+- Checked locally: M = 3 → 7 of 97 (incl. the 2027 contract with no day), chip "EVENT M: 3"; Y ▾ lists 2025 (25), 2026 (70), 2027 (2) and FROM 2026-11 TO 2027 → 14 of 97; sorting by Y goes year, month, day.
+
 ## Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.

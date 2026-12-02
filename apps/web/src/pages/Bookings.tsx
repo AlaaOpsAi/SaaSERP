@@ -27,6 +27,26 @@ interface CompanyViews { standard: string | null; views: SavedView[] }
 const SERVER_CHIPS = ['status', 'owner_id', 'source', 'month', 'lost_reason', 'event_type', 'business_unit_id', 'venue_id', 'from', 'to', 'followup_due', 'signed_missing', 'q'];
 const PAGE = 300;
 /** In the order they were registered, like the Excel sheet; the list opens at the latest ones. */
+/**
+ * Views saved before 2026-12-02 had one EVENT Y | M | D column ("event_date"); it is now three columns,
+ * EVENT Y, M and D. The old column becomes the three in its place; its sort goes to Y; its filter is dropped.
+ */
+const EVENT_PARTS = ['event_y', 'event_m', 'event_d'];
+function upgradeView(v: SavedView): SavedView {
+  if (!v.order.includes('event_date') && !('event_date' in (v.visible ?? {}))) return v;
+  const visible = { ...v.visible };
+  const shown = visible.event_date ?? true;
+  delete visible.event_date;
+  for (const id of EVENT_PARTS) visible[id] = shown;
+  const order = v.order.flatMap((id) => (id === 'event_date' ? EVENT_PARTS : [id]));
+  for (const id of EVENT_PARTS) if (!order.includes(id)) order.push(id);
+  return {
+    ...v, order, visible,
+    sorting: v.sorting.map((x) => (x.id === 'event_date' ? { ...x, id: 'event_y' } : x)),
+    filters: (v.filters ?? []).filter((f) => f.id !== 'event_date'),
+  };
+}
+
 const REGISTERED = [{ id: 'inquiry_date', desc: false }, { id: 'booking_no', desc: false }];
 
 export function Bookings() {
@@ -82,17 +102,21 @@ export function Bookings() {
   const myWidths = (): Record<string, number> | undefined => {
     try { return JSON.parse(localStorage.getItem(widthsKey) ?? 'null') ?? undefined; } catch { return undefined; }
   };
-  const fromView = (v: SavedView | undefined): GridState => ({
+  const fromView = (saved: SavedView | undefined): GridState => {
+    const v = saved && upgradeView(saved);
+    return {
     ...(v
       ? { ...standardLayout(columns), order: v.order, visible: v.visible, sorting: v.sorting, filters: v.filters ?? [], search: '' }
       : builtIn()),
     // The admin's widths in the view are everyone's starting point; the person's own drags win.
     sizing: { ...(v?.sizing ?? {}), ...(myWidths() ?? {}) },
-  });
+    };
+  };
   const initial = (): GridState => {
     const sort = params.get('sort');
     const base = fromView(views.find((v) => v.name === company.standard));
-    return sort ? { ...base, sorting: [{ id: sort.replace(/^-/, ''), desc: sort.startsWith('-') }] } : base;
+    const sortId = sort?.replace(/^-/, '') === 'event_date' ? 'event_y' : sort?.replace(/^-/, '');
+    return sort ? { ...base, sorting: [{ id: sortId!, desc: sort.startsWith('-') }] } : base;
   };
   const [state, setState] = useState(initial);
   const [viewName, setViewName] = useState(company.standard ?? '');
@@ -289,6 +313,13 @@ export function Bookings() {
                       const m = metaOf(c);
                       const style = widthOf(c.id);
                       if (i === 0) return <th key={c.id} style={style}>{t('{n} of {total}', { n: num(rows.length), total: num(data.rows.length) })}</th>;
+                      // Columns side by side with a shared heading (EVENT DATE over Y | M | D) get it here, over all of them.
+                      if (m.group) {
+                        if (metaOf(leaf[i - 1]).group === m.group) return null;
+                        let span = 1;
+                        while (leaf[i + span] && metaOf(leaf[i + span]).group === m.group) span++;
+                        return <th key={c.id} colSpan={span} className="group-head">{m.group}</th>;
+                      }
                       return <th key={c.id} className="num" style={style}>{m.kind === 'money' ? money(sum(m)) : m.id === 'pax' ? num(sum(m)) : ''}</th>;
                     })}
                   </tr>
