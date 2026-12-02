@@ -2497,11 +2497,13 @@ Waiting for "build it".
 
 **Request:** the right scrollbar of the contract list had a lot of empty room beside it; the block on top of the columns (totals and column names) was too tall; the new contract window should say "NEW CONTRACT".
 
-**Built, not yet committed or deployed** (`apps/web/src/styles.css`, `pages/Bookings.tsx`):
+**Built** (`apps/web/src/styles.css`, `pages/Bookings.tsx`):
 - The list's card reaches the window's right edge, so its scrollbar sits at the edge with no gap (it ended 23 px short before).
 - Totals row 34 → 22 px; column names 68 → 57 px (tighter line height and padding, ▾ 18 → 14 px high, still under the name).
 - The new contract window's title: "NEW CONTRACT".
 - Checked locally at 1400 × 860.
+
+**Deployed to sell-x.co (2026-12-02):** commit `5e1b95b`, after a backup (`saaserp-20261202-150334.dump` plus uploads). No database change; the app is up and the live files contain the new styles and title.
 
 ### Local test setup used
 
