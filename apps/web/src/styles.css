@@ -985,3 +985,6 @@ button.edit-btn:hover { background: #333; }
 }
 .grid-wrap .contract-grid thead .names-row th.group-mid { z-index: 4; }
 .grid-wrap .contract-grid thead th:first-child { z-index: 5; }
+/* (7) Column headers on the page's own background, like the CONTRACTS title and NEW CONTRACT bar. */
+.grid-wrap .contract-grid thead .names-row th,
+.grid-wrap .contract-grid thead .names-row th:first-child { background: var(--bg); }

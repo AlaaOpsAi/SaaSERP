@@ -784,6 +784,8 @@ Waiting for "build it".
 - The totals line has no heading any more.
 - Checked locally. Deployed to sell-x.co (2026-12-02): commit `b2d7cca`, after a backup (`saaserp-20261202-171324.dump` plus uploads).
 
+**Follow-up (2026-12-02):** the column headers should have the same dark background as the CONTRACTS / NEW CONTRACT bar. They now use the page background (`--bg`, #0d0d0d in dark; the light theme's page colour in light) instead of the lighter grey (#232322). Checked locally; not yet committed or deployed.
+
 ## Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.
