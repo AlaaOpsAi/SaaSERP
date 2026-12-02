@@ -10,7 +10,7 @@ import { ContractDocuments, UploadDialog } from '../components/ContractDocuments
 import { activityType, CompleteButton } from '../components/CompleteActivity';
 import { DeactivateButton, FormActions } from '../components/FormActions';
 import { confirmDiscard, Empty, ErrorNote, Field, LookupSelect, Modal, SkeletonPage, StatusBadge, Tabs, useForm } from '../components/ui';
-import { date, dateTime, fromLocalInput, money, num, PAYMENT_LABEL, pct, statusLabel, time, today, toLocalInput, TRANSITIONS } from '../format';
+import { date, dateTime, eventDate, fromLocalInput, money, num, PAYMENT_LABEL, pct, statusLabel, time, today, toLocalInput, TRANSITIONS } from '../format';
 import { useLabel, useLookups, useSave, useUsers, useVenues } from '../hooks';
 import { t } from '../i18n';
 
@@ -34,7 +34,7 @@ export function BookingDetailPage() {
           <div className="small muted"><Link to="/bookings">{t("Contracts")}</Link> / {b.booking_no}</div>
           <h1 className="row" style={{ marginTop: 4 }}>{b.name} <StatusBadge status={b.status} /></h1>
           <p>
-            {b.booking_no} · {b.contact_name ?? t("No client")}{b.contact_phone ? ` · ${b.contact_phone}` : ''} · {date(b.event_date)}
+            {b.booking_no} · {b.contact_name ?? t("No client")}{b.contact_phone ? ` · ${b.contact_phone}` : ''} · {eventDate(b)}
             {b.venue_name ? ` · ${b.venue_name}` : ''}{b.space_name ? ` / ${b.space_name}` : ''}
           </p>
         </div>
@@ -278,7 +278,7 @@ function ContractGroups({ b, onEdit }: { b: BookingDetail; onEdit: () => void })
           <dt>{t('Contract ID')}</dt><dd><strong>{b.booking_no}</strong> <StatusBadge status={b.status} /></dd>
           {show('business_unit', <><dt>{t('Company')}</dt><dd>{b.business_unit_code}</dd></>)}
           {show('branch', <><dt>{t('Branch')}</dt><dd>{label.branch(b.branch)}</dd></>)}
-          <dt>{t('Event date')}</dt><dd>{date(b.event_date)}</dd>
+          <dt>{t('Event date')}</dt><dd>{eventDate(b)}</dd>
           <dt>{t('Hotel / location')}</dt><dd>{b.venue_name ?? '—'}</dd>
           <dt>{t('Hall / area')}</dt><dd>{b.space_name ?? b.hall_text ?? '—'}</dd>
           {show('pax', <><dt>{t('Pax / units')}</dt><dd>{num(b.pax)}</dd></>)}

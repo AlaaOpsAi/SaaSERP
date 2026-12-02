@@ -918,3 +918,13 @@ button.edit-btn:hover { background: #333; }
 /* SELL-X logo on the login page (option A). */
 .auth-card .auth-logo { width: 200px; max-width: 70%; height: auto; align-self: center; color: var(--text); }
 .table-wrap table:not(.contract-grid):not(.field-matrix):not(.grid-edit) td { white-space: nowrap; }
+
+/* Flexible event date (2026-12-02): calendar button on the left, then Y | M | D boxes. */
+.ymd-input { display: flex; align-items: center; gap: 6px; }
+.ymd-input .ymd-pick { position: relative; display: inline-flex; flex: none; }
+.ymd-input .ymd-pick input[type='date'] {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; padding: 0; border: 0;
+}
+.ymd-input select { min-width: 0; font-variant-numeric: tabular-nums; }
+.ymd-input .ymd-y { flex: 1.6 1 0; }
+.ymd-input .ymd-md { flex: 1 1 0; }

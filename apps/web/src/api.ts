@@ -176,7 +176,8 @@ export interface Booking {
   account_id: string | null; account_name: string | null; contact_id: string | null; contact_name: string | null;
   contact_phone: string | null; contact_email: string | null; venue_id: string | null; venue_name: string | null;
   function_space_id: string | null; space_name: string | null; hall_text: string | null;
-  event_date: string | null; end_date: string | null; pax: number | null; rate: number | null; term_days: number | null;
+  event_date: string | null; event_y: number | null; event_m: number | null; event_d: number | null;
+  end_date: string | null; pax: number | null; rate: number | null; term_days: number | null;
   inquiry_date: string; decision_due_date: string | null; last_followup_date: string | null; next_followup_date: string | null;
   followup_notes: string | null; description: string | null; lost_reason: string | null; cancel_reason: string | null;
   manual_revenue: number | null; manual_cost: number | null; contract_value: number | null; credit_facility: boolean;

@@ -685,6 +685,32 @@ Waiting for "build it".
 5. Merge users only, or clients too.
 6. The single product name.
 
+## Flexible event date: Y / M / D (user request 2026-12-02), built
+
+**Request:** the user can fill only the year, only the month or only the day of the event date. A date picker on the left fills all three at once when the real date is known. The event date is then based on three columns: Y, M and D.
+
+**Plan (the user said "Build it"):**
+- **Data:** `event_y`, `event_m`, `event_d` become the real, editable columns (today they are generated from `event_date`). `event_date` is filled automatically only when all three are known and form a real date; otherwise it is empty.
+- **Old writers:** the mobile app and the Excel import still send a full date; the database splits it into Y / M / D, so they keep working.
+- **Contract form:** `[📅 picker] [Y] [M] [D]`. Picking a date fills all three; any box can be cleared or typed alone. Checks: Y 2000–2100, M 1–12, D 1–31, and a full date must exist (no 31 Feb).
+- **Contract list:** EVENT shows what is known, e.g. `2027 | — | —` or `2027 | 03 | —`. Filters and sorting work on Y, M and D, so "all events in 2027" includes those with no day yet.
+- **Reports and dashboard:** the period (year / month) uses Y and M even without a day. Things that need an exact day stay on full dates only: the calendar, "events in the next 30 days", ageing and hall booking.
+- **Only the event date** changes; the other dates stay as they are.
+- A rollback tag first, a migration (019), tests, then a local check.
+
+**Built (2026-12-02), not yet committed or deployed:**
+- Rollback point: tag `rollback/2026-12-02-before-flexible-event-date` (pushed).
+- `apps/api/migrations/019_flexible_event_date.sql`: `event_y/m/d` are plain columns now, backfilled from `event_date`; a trigger keeps `event_date` = the full date only when Y, M and D make a real day, and splits a full `event_date` sent by older writers.
+- `apps/api/src/lib/eventDate.ts`: the same rule in the API (31 Feb gives a 400), plus `PERIOD_YEAR` / `PERIOD_MONTH` for the list filters and the dashboard. A year-only contract counts in that year's totals but in no month.
+- Contract numbers use the event year (D2027001 for a year-only 2027 contract).
+- Excel export: EVENT Y, EVENT M, EVENT D columns after EVENT DATE. The Excel import keeps a partly filled Y / M / D.
+- Web form: `components/EventDateInput.tsx`, [📅] [Y ▾] [M ▾] [D ▾]; the day list follows the month (28 for Feb 2027).
+- Contract list: EVENT shows `2027 | 03 | —`; the FROM / TO filter treats a partial date as its whole year or month; sorting by Y, M, D.
+- Contract page, client page, finance lists and documents show the partial date too (documents: `—/03/2027`).
+- Tests: 78 / 78 pass (new test for partial dates, 31 Feb, year / month filters).
+- Checked locally: year only → saved, shown `2027 | — | —`; calendar → 2027 / 3 / 14 filled at once; day cleared → list shows `2027 | 03 | —`. A local test contract "Year-only test" (D2027001) was left in the demo data.
+- Not changed: the mobile app still sends a full date (it is split into Y / M / D); its lists show nothing for a partial date.
+
 ## Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.

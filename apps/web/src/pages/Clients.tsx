@@ -7,7 +7,7 @@ import { useAuth } from '../auth';
 import { LinkPicker, type Link as ContractLink } from '../components/ActivityForm';
 import { DeactivateButton, FormActions } from '../components/FormActions';
 import { confirmDiscard, Empty, ErrorNote, Field, FieldGroup, LookupSelect, Modal, StatusBadge, Tabs, useDirty, useForm } from '../components/ui';
-import { date, money, today } from '../format';
+import { date, eventDate, money, today } from '../format';
 import { useLabel, useLookups, useSave } from '../hooks';
 import { lookupLabel, t } from '../i18n';
 
@@ -22,7 +22,7 @@ interface Relationship {
 type Applicant = Record<string, Value>;
 interface Detail {
   id: string; customer_no: string; name: string; [field: string]: unknown;
-  bookings: { id: string; booking_no: string; name: string; status: Status; event_date: string | null; revenue: number }[];
+  bookings: { id: string; booking_no: string; name: string; status: Status; event_date: string | null; event_y: number | null; event_m: number | null; event_d: number | null; revenue: number }[];
   relationships: Relationship[]; applicant?: Applicant | null; created_by_name?: string | null; created_at?: string;
 }
 interface Duplicate { kind: Kind; id: string; customer_no: string; name: string; field: 'email' | 'phone' }
@@ -368,7 +368,7 @@ function Bookings({ rows }: { rows: Detail['bookings'] }) {
               <tr key={b.id}>
                 <td><Link to={`/bookings/${b.id}`}>{b.booking_no}</Link> {b.name}</td>
                 <td><StatusBadge status={b.status} /></td>
-                <td>{date(b.event_date)}</td>
+                <td>{eventDate(b)}</td>
                 <td className="num">{money(b.revenue)}</td>
               </tr>
             ))}

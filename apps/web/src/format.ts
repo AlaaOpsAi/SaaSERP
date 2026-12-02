@@ -49,6 +49,17 @@ export function date(v: string | null | undefined): string {
   return d.toLocaleDateString(intlLocale(), { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+/** Event date parts (flexible event date, 2026-12-02): any of Y, M and D may be known alone. */
+export interface EventParts { event_date?: string | null; event_y?: number | null; event_m?: number | null; event_d?: number | null }
+
+/** The event date for display: the full date when known, otherwise the known parts as "2027 | 03 | —". */
+export function eventDate(b: EventParts): string {
+  if (b.event_date) return date(b.event_date);
+  if (b.event_y == null && b.event_m == null && b.event_d == null) return '—';
+  const part = (v: number | null | undefined, w: number) => (v == null ? '—' : String(v).padStart(w, '0'));
+  return `${part(b.event_y, 4)} | ${part(b.event_m, 2)} | ${part(b.event_d, 2)}`;
+}
+
 export function dateTime(v: string | null | undefined): string {
   if (!v) return '—';
   return new Date(v).toLocaleString(intlLocale(), { timeZone, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });

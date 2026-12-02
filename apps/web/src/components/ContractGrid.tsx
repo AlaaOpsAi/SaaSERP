@@ -42,8 +42,29 @@ export interface GridColumn {
 const blank = (v: Value) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 const orUndef = (v: string | number | null | undefined): Value => (v === null || v === '' ? undefined : v);
 
-/** Year-month of the event (or the enquiry when there is no event date yet), e.g. 2026-03: months as numbers. */
-const monthKey = (b: Booking) => (b.event_date ?? b.inquiry_date)?.slice(0, 7);
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** Any part of the flexible event date (2026-12-02) is known. */
+const hasEventPart = (b: Booking) => b.event_y != null || b.event_m != null || b.event_d != null;
+/** Report year of the contract: the event year, or the enquiry year while it isn't known (as the server's reports). */
+const yearKey = (b: Booking) => (b.event_y != null ? String(b.event_y) : b.inquiry_date?.slice(0, 4));
+/** Year-month of the event (or the enquiry while no part of the event date is set), e.g. 2026-03: months as numbers. */
+const monthKey = (b: Booking) => {
+  if (!hasEventPart(b)) return b.inquiry_date?.slice(0, 7);
+  return b.event_m != null ? `${yearKey(b)}-${pad2(b.event_m)}` : undefined;
+};
+/** The event date as a sortable key: 2026-12-13, or 2027-03 / 2027 while the day or month isn't known yet. */
+const eventKey = (b: Booking) => {
+  if (b.event_date) return ymd(b.event_date);
+  if (b.event_y == null) return undefined;
+  return b.event_m == null ? String(b.event_y) : `${b.event_y}-${pad2(b.event_m)}`;
+};
+/** The event date as shown: the full date, or the known parts, "2027 | 03 | —". */
+const eventCell = (b: Booking) => {
+  if (b.event_date) return ymd(b.event_date);
+  if (!hasEventPart(b)) return '—';
+  const part = (v: number | null, w: number) => (v == null ? '—' : String(v).padStart(w, '0'));
+  return `${part(b.event_y, 4)} | ${part(b.event_m, 2)} | ${part(b.event_d, 2)}`;
+};
 /** Dates as numbers, year first like the Y | M | D columns of the daily report: 2026-12-13. */
 export const ymd = (v: string | null | undefined) => (v ? v.slice(0, 10) : '');
 const localDay = (iso: string | null) => {
@@ -72,8 +93,8 @@ export function contractColumns(o: { eventLabel: (c: string | null) => string; s
       // One line (user request 2026-11-19): the "no signed copy" warning is an icon beside the status.
       cell: (b) => <><StatusBadge status={b.status} />{b.signed_missing && <span className="flag icon-only" title={t('Signed contract missing')} aria-label={t('Signed contract missing')}><AlertTriangle className="ico" aria-hidden /></span>}</>,
     },
-    dateCol('event_date', 'EVENT Y | M | D', (b) => b.event_date, true),
-    { id: 'year', label: 'Y', kind: 'text', get: (b) => monthKey(b)?.slice(0, 4) },
+    { id: 'event_date', label: 'EVENT Y | M | D', kind: 'date', get: eventKey, cell: eventCell, fmt: (v) => String(v), standard: true },
+    { id: 'year', label: 'Y', kind: 'text', get: yearKey },
     { id: 'month', label: 'Y | M', kind: 'text', get: (b) => monthKey(b) },
     { id: 'venue', label: 'HOTEL LOC', head: 'HOTEL\nLOC', kind: 'text', get: (b) => orUndef(b.venue_name), standard: true },
     { id: 'space', label: 'HALL AREA', head: 'HALL\nAREA', kind: 'text', get: (b) => orUndef(b.space_name ?? b.hall_text), standard: true },
@@ -140,9 +161,13 @@ inList.autoRemove = (v) => !Array.isArray(v) || v.length === 0;
 const inRange: FilterFn<Booking> = (row, id, r: Range) => {
   const v = row.getValue<Value>(id);
   if (blank(v)) return false;
-  // Numbers compare as numbers, dates as yyyy-mm-dd text.
-  const over = (x: string) => (typeof v === 'number' ? v >= Number(x) : String(v) >= x);
-  const under = (x: string) => (typeof v === 'number' ? v <= Number(x) : String(v).slice(0, 10) <= x);
+  // Numbers compare as numbers, dates as yyyy-mm-dd text. An event date known only to the year
+  // or month (2027, 2027-03) is that whole period: it matches when the period overlaps the range.
+  const s = String(v);
+  const first = s.length === 4 ? `${s}-01-01` : s.length === 7 ? `${s}-01` : s;
+  const last = s.length === 4 ? `${s}-12-31` : s.length === 7 ? `${s}-31` : s.slice(0, 10);
+  const over = (x: string) => (typeof v === 'number' ? v >= Number(x) : last >= x);
+  const under = (x: string) => (typeof v === 'number' ? v <= Number(x) : first <= x);
   return (!r.min || over(r.min)) && (!r.max || under(r.max));
 };
 inRange.autoRemove = (v: Range | undefined) => !v || ((v.min ?? '') === '' && (v.max ?? '') === '');

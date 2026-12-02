@@ -3,7 +3,8 @@ import type { Booking } from '../api';
 import { useHidden } from '../auth';
 import { useBusinessUnits, useLookups, useUsers, useVenues } from '../hooks';
 import { today } from '../format';
-import { Field, LookupSelect, useDirty, useForm } from './ui';
+import { Field, FieldGroup, LookupSelect, useDirty, useForm } from './ui';
+import { EventDateInput, impossibleDay } from './EventDateInput';
 import { t } from '../i18n';
 
 /** Client details of the contract (CLIENT FIRST NAME, FAMILY NAME, PHONE …). */
@@ -69,7 +70,13 @@ export function BookingForm({ initial, isNew, onSubmit, id, onDirty }: {
             </Field>
           )}
           {!hidden('branch') && <Field label={t('Branch')}><LookupSelect options={lookups?.branch} value={form.branch} onChange={set('branch')} /></Field>}
-          <Field label={t('Event date')}><input type="date" {...bind('event_date')} /></Field>
+          <FieldGroup label={t('Event date (Y | M | D)')}>
+            <EventDateInput label={t('Event date')} value={{ event_y: form.event_y, event_m: form.event_m, event_d: form.event_d }}
+              onChange={(v) => { set('event_y')(v.event_y ?? null); set('event_m')(v.event_m ?? null); set('event_d')(v.event_d ?? null); }} />
+            {impossibleDay({ event_y: form.event_y, event_m: form.event_m, event_d: form.event_d }) && (
+              <span className="small" style={{ color: "var(--danger)" }}>{t("This day doesn't exist in that month.")}</span>
+            )}
+          </FieldGroup>
           <Field label={t('Hotel / location')}>
             <select value={form.venue_id ?? ''} onChange={(e) => { set('venue_id')(e.target.value || null); set('function_space_id')(null); }}>
               <option value="">—</option>
@@ -156,7 +163,7 @@ export function BookingForm({ initial, isNew, onSubmit, id, onDirty }: {
 /** Keep only fields the API accepts for a booking. */
 export function bookingPayload(v: BookingFormValues) {
   const keys = ['name', 'business_unit_id', 'event_type', 'source', 'owner_id', 'account_id', 'contact_id', 'venue_id',
-    'function_space_id', 'hall_text', 'event_date', 'end_date', 'pax', 'rate', 'term_days', 'inquiry_date',
+    'function_space_id', 'hall_text', 'event_y', 'event_m', 'event_d', 'end_date', 'pax', 'rate', 'term_days', 'inquiry_date',
     'decision_due_date', 'next_followup_date', 'followup_notes', 'description', 'manual_revenue', 'manual_cost',
     'contract_value', 'credit_facility', 'branch', 'design', 'payment_status'] as const;
   const out: Record<string, unknown> = {};

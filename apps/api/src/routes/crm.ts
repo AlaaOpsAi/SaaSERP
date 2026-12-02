@@ -147,9 +147,9 @@ export async function crmRoutes(app: FastifyInstance) {
       const account = await getRow<Record<string, unknown>>(db, 'accounts', id.parse(req.params).id, 'Account');
       const contacts = await db.query('SELECT * FROM contacts WHERE account_id = $1 ORDER BY name', [account.id]);
       const bookings = await db.query(
-        `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, f.revenue
+        `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, b.event_y, b.event_m, b.event_d, f.revenue
          FROM bookings b JOIN booking_finance f ON f.booking_id = b.id
-         WHERE b.account_id = $1 ORDER BY b.event_date DESC NULLS LAST`,
+         WHERE b.account_id = $1 ORDER BY b.event_y DESC NULLS LAST, b.event_m DESC NULLS LAST, b.event_d DESC NULLS LAST`,
         [account.id],
       );
       const extra = (await db.query(
@@ -203,9 +203,9 @@ export async function crmRoutes(app: FastifyInstance) {
     tx(req, async (db) => {
       const contact = await getRow<Record<string, unknown>>(db, 'contacts', id.parse(req.params).id, 'Contact');
       const bookings = await db.query(
-        `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, f.revenue
+        `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, b.event_y, b.event_m, b.event_d, f.revenue
          FROM bookings b JOIN booking_finance f ON f.booking_id = b.id
-         WHERE b.contact_id = $1 ORDER BY b.event_date DESC NULLS LAST`,
+         WHERE b.contact_id = $1 ORDER BY b.event_y DESC NULLS LAST, b.event_m DESC NULLS LAST, b.event_d DESC NULLS LAST`,
         [contact.id],
       );
       const extra = (await db.query(

@@ -5,6 +5,7 @@ import type { Db } from '../db.js';
 import { assertConditions, assertTransition, BLOCKING, findConflicts, nextBookingNo, PAYMENT_SQL, syncStatus, type BookingStatus } from '../lib/booking.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { contactName } from '../lib/contact.js';
+import { normalizeEventDate, PERIOD_MONTH, PERIOD_YEAR } from '../lib/eventDate.js';
 import { redactBooking, stripHidden } from '../lib/fields.js';
 import { bookingOf, logChange, writable } from '../lib/guard.js';
 import { documentsOf, filesOf } from './documents.js';
@@ -40,6 +41,10 @@ const bookingFields = z.object({
   function_space_id: z.string().uuid().nullish(),
   hall_text: z.string().nullish(),
   event_date: date.nullish(),
+  // Flexible event date (2026-12-02): Y, M and D may each be known alone.
+  event_y: z.number().int().min(2000).max(2100).nullish(),
+  event_m: z.number().int().min(1).max(12).nullish(),
+  event_d: z.number().int().min(1).max(31).nullish(),
   end_date: date.nullish(),
   pax: z.number().int().min(0).nullish(),
   rate: money.nullish(),
@@ -140,8 +145,8 @@ const payoutSchema = z.object({
 });
 
 const SORTS: Record<string, string> = {
-  event_date: 'b.event_date ASC NULLS LAST',
-  '-event_date': 'b.event_date DESC NULLS LAST',
+  event_date: 'b.event_y ASC NULLS LAST, b.event_m ASC NULLS LAST, b.event_d ASC NULLS LAST',
+  '-event_date': 'b.event_y DESC NULLS LAST, b.event_m DESC NULLS LAST, b.event_d DESC NULLS LAST',
   inquiry_date: 'b.inquiry_date ASC',
   '-inquiry_date': 'b.inquiry_date DESC, b.booking_no DESC',
   booking_no: 'b.booking_no ASC',
@@ -279,8 +284,8 @@ export async function bookingRoutes(app: FastifyInstance) {
       };
       // INQ was renamed ENQ (customer comment 8); old links still work.
       if (q.status) where.push(`b.status = ANY(${p(q.status.split(',').map((s) => s.trim().toUpperCase().replace(/^INQ$/, 'ENQ')))})`);
-      if (q.year) where.push(`extract(year FROM coalesce(b.event_date, b.inquiry_date)) = ${p(q.year)}`);
-      if (q.month) where.push(`extract(month FROM coalesce(b.event_date, b.inquiry_date)) = ${p(q.month)}`);
+      if (q.year) where.push(`${PERIOD_YEAR} = ${p(q.year)}`);
+      if (q.month) where.push(`${PERIOD_MONTH} = ${p(q.month)}`);
       if (q.owner_id) where.push(`b.owner_id = ${p(q.owner_id)}`);
       if (q.source) where.push(`b.source = ${p(q.source)}`);
       if (q.event_type) where.push(`b.event_type = ${p(q.event_type)}`);
@@ -338,7 +343,7 @@ export async function bookingRoutes(app: FastifyInstance) {
   app.post('/bookings', sell, (req, reply) =>
     tx(req, async (db) => {
       const { contact, force, status: initialStatus, ...parsed } = bookingCreate.parse(req.body);
-      const body = stripHidden(parsed, hiddenFields(req));
+      const body = normalizeEventDate(stripHidden(parsed, hiddenFields(req)));
 
       let businessUnitId = body.business_unit_id;
       if (!businessUnitId) {
@@ -358,7 +363,7 @@ export async function bookingRoutes(app: FastifyInstance) {
       }
       const ownerId = body.owner_id === undefined ? req.user.sub : body.owner_id;
       assertCanAssign(req, ownerId);
-      const year = Number((body.event_date ?? body.inquiry_date ?? new Date().toISOString()).slice(0, 4));
+      const year = body.event_y ?? Number((body.inquiry_date ?? new Date().toISOString()).slice(0, 4));
       const booking = await insertRow<{ id: string; status: BookingStatus }>(db, 'bookings', {
         ...body,
         business_unit_id: businessUnitId,
@@ -407,6 +412,7 @@ export async function bookingRoutes(app: FastifyInstance) {
         body.venue_id = space.venue_id;
       }
       const before = await getRow<Record<string, unknown>>(db, 'bookings', bookingId, 'Booking');
+      normalizeEventDate(body, before as Parameters<typeof normalizeEventDate>[1]);
       await updateRow(db, 'bookings', bookingId, body, 'Booking');
       const changed = Object.keys(body).filter((k) => String(before[k] ?? '') !== String((body as Record<string, unknown>)[k] ?? ''));
       if (changed.length) await logChange(db, req, ctx, 'updated', { fields: changed });

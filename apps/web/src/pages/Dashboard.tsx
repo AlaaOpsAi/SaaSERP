@@ -23,7 +23,7 @@ interface DashboardData {
   by_status: { status: Status; total: number; value: number }[];
   by_source: Group[]; by_owner: Group[]; by_event_type: Group[];
   lost_reasons: { code: string; reason: string; total: number }[];
-  top_deals: { id: string; booking_no: string; name: string; status: Status; event_date: string | null; pax: number | null; revenue: number; gross_margin: number; margin_pct: number | null }[];
+  top_deals: { id: string; booking_no: string; name: string; status: Status; event_date: string | null; event_y?: number | null; event_m?: number | null; event_d?: number | null; pax: number | null; revenue: number; gross_margin: number; margin_pct: number | null }[];
   upcoming: { id: string; booking_no: string; name: string; status: Status; event_date: string; pax: number | null; venue_name: string | null; revenue: number; outstanding: number; days_until: number }[];
   followups: { overdue: number; today: number; unscheduled: number };
 }

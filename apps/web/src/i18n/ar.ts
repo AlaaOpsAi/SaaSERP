@@ -1329,6 +1329,10 @@ const ar: Record<string, string> = {
   "From employee record (HR)": "من سجل الموظف (الموارد البشرية)",
   "— choose the employee —": "— اختر الموظف —",
   ", then deactivates": "، ثم يعطّل",
+  "Event date (Y | M | D)": "تاريخ المناسبة (سنة | شهر | يوم)",
+  "Pick the full date": "اختر التاريخ كاملاً",
+  "This day doesn't exist in that month.": "هذا اليوم غير موجود في ذلك الشهر.",
+  "Day": "اليوم",
 };
 
 export default ar;

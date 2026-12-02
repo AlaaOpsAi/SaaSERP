@@ -113,7 +113,11 @@ export function templateData(i: DocInput) {
     client_civil_id: b.contact_civil_id ?? '',
     customer_no: b.customer_no ?? '',
     client_company: b.account_name ?? '',
-    event_date: dmy(b.event_date),
+    // A partly known event date (2026-12-02) reads e.g. "—/03/2027".
+    event_date: b.event_date ? dmy(b.event_date)
+      : b.event_y || b.event_m || b.event_d
+        ? [b.event_d, b.event_m].map((v) => (v ? String(v).padStart(2, '0') : '—')).concat(b.event_y ? String(b.event_y) : '—').join('/')
+        : dmy(b.event_date),
     event_day: day === null ? '' : AR_DAYS[day],
     event_day_en: day === null ? '' : EN_DAYS[day],
     venue: [b.venue_name, b.space_name ?? b.hall_text].filter(Boolean).join(' – '),

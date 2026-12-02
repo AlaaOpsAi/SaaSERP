@@ -6,6 +6,7 @@ import { CONTRACT_FIELDS, type ContractField } from '../lib/fields.js';
 import type { Db } from '../db.js';
 import { logAccess } from '../lib/access.js';
 import { exportCrmWorkbook } from '../lib/crm-workbook.js';
+import { PERIOD_MONTH, PERIOD_YEAR } from '../lib/eventDate.js';
 import { forbidden } from '../lib/errors.js';
 import { requireRight } from '../lib/permissions.js';
 
@@ -22,9 +23,8 @@ const EXPORT_ALIASES: Partial<Record<ContractField, string[]>> = {
   finance: ['paid', 'payouts'],
 };
 
-// Period basis: the event date, or the enquiry date while no date is set
-// (the Y/M/D columns of the daily report).
-const PERIOD = 'coalesce(b.event_date, b.inquiry_date)';
+// Period basis: the event's Y / M (which may be known without the day), or the enquiry date
+// while no part of the event date is set. See lib/eventDate.ts.
 const WON = `b.status = 'DEF'`;
 const CONFIRMED = ['DEF'];
 const OPEN = `b.status IN ('ENQ','TEN')`;
@@ -32,7 +32,7 @@ const OPEN = `b.status IN ('ENQ','TEN')`;
 /** WHERE clause shared by every dashboard figure: year + optional unit + optional account manager. */
 function scope(q: Query, year = q.year) {
   return {
-    where: `extract(year FROM ${PERIOD}) = $1 AND ($2::uuid IS NULL OR b.business_unit_id = $2)
+    where: `${PERIOD_YEAR} = $1 AND ($2::uuid IS NULL OR b.business_unit_id = $2)
             AND ($3::uuid IS NULL OR b.owner_id = $3)`,
     params: [year, q.business_unit_id ?? null, q.owner_id ?? null] as unknown[],
   };
@@ -85,7 +85,7 @@ async function byMonthFor(db: Db, q: Query, year: number) {
               coalesce(sum(f.gross_margin) FILTER (WHERE ${WON}), 0) AS gross_margin,
               coalesce(sum(f.net_profit) FILTER (WHERE ${WON}), 0) AS net_profit
        FROM generate_series(1, 12) m
-       LEFT JOIN bookings b ON extract(month FROM ${PERIOD}) = m AND ${where}
+       LEFT JOIN bookings b ON ${PERIOD_MONTH} = m AND ${where}
        LEFT JOIN booking_finance f ON f.booking_id = b.id
        GROUP BY m ORDER BY m`,
       params,
@@ -169,7 +169,7 @@ async function dashboard(db: Db, q: Query) {
 
   const topDeals = (
     await db.query(
-      `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, b.pax, f.revenue, f.gross_margin, f.margin_pct
+      `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, b.event_y, b.event_m, b.event_d, b.pax, f.revenue, f.gross_margin, f.margin_pct
        ${FROM} WHERE ${where} AND ${WON} AND f.revenue > 0
        ORDER BY f.revenue DESC LIMIT 5`,
       params,
@@ -205,7 +205,7 @@ async function dashboard(db: Db, q: Query) {
 
 async function receivables(db: Db) {
   const { rows } = await db.query(
-    `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, c.name AS contact_name, c.phone AS contact_phone,
+    `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, b.event_y, b.event_m, b.event_d, c.name AS contact_name, c.phone AS contact_phone,
             u.code AS owner_code, f.revenue, f.contract_value, f.paid, f.outstanding, f.aging_days, f.last_paid_on
      ${FROM} LEFT JOIN contacts c ON c.id = b.contact_id LEFT JOIN users u ON u.id = b.owner_id
      WHERE f.outstanding > 0
@@ -223,7 +223,7 @@ async function receivables(db: Db) {
 async function payoutsDue(db: Db) {
   const { rows } = await db.query(
     `SELECT p.id, p.kind, p.payee_name, p.pct, p.amount, p.status, p.paid_on,
-            b.id AS booking_id, b.booking_no, b.name AS booking_name, b.event_date, b.fully_paid_date
+            b.id AS booking_id, b.booking_no, b.name AS booking_name, b.event_date, b.event_y, b.event_m, b.event_d, b.fully_paid_date
      FROM booking_payout_amounts p JOIN bookings b ON b.id = p.booking_id
      WHERE b.status = 'DEF'
      ORDER BY p.status, b.event_date`,
@@ -267,6 +267,10 @@ async function exportWorkbook(db: Db, q: Query, hidden: readonly ContractField[]
     { header: 'CAT', key: 'event_type', width: 6 },
     { header: 'STATUS', key: 'status', width: 8 },
     { header: 'EVENT DATE', key: 'event_date', width: 12 },
+    // Flexible event date (2026-12-02): Y, M and D also apart, so a partly known date shows.
+    { header: 'EVENT Y', key: 'event_y', width: 7 },
+    { header: 'EVENT M', key: 'event_m', width: 7 },
+    { header: 'EVENT D', key: 'event_d', width: 7 },
     { header: 'HALL', key: 'hall', width: 20 },
     { header: 'REV', key: 'revenue', width: 11 },
     { header: 'COST', key: 'cost', width: 11 },

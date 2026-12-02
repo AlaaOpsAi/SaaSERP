@@ -111,6 +111,15 @@ function isoDate(y: Cell, m: Cell, d: Cell): string | null {
   return date.toISOString().slice(0, 10);
 }
 
+/** The Y / M / D parts of an incomplete event date; each kept only when in range. */
+function eventParts(y: Cell, m: Cell, d: Cell) {
+  const inRange = (v: number | null, lo: number, hi: number) => (v !== null && Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+  const parts = { event_y: inRange(num(y), 2000, 2100), event_m: inRange(num(m), 1, 12), event_d: inRange(num(d), 1, 31) };
+  // All three present but not a real day (31 Feb): keep the year and month only.
+  if (parts.event_y !== null && parts.event_m !== null && parts.event_d !== null) parts.event_d = null;
+  return parts;
+}
+
 function cellDate(v: Cell): string | null {
   const p = plain(v);
   if (p instanceof Date) return p.toISOString().slice(0, 10);
@@ -358,6 +367,8 @@ async function importContractRow(db: Db, r: Resolver, row: Cell[], summary: Impo
     function_space_id: spaceId,
     hall_text: hall,
     event_date: eventDate,
+    // A partly known event date (e.g. only the year) is kept as Y / M / D (2026-12-02).
+    ...(eventDate ? {} : eventParts(row[C.y], row[C.m], row[C.d])),
     pax: num(row[C.pax]) === null ? null : Math.round(num(row[C.pax])!),
     rate: num(row[C.rate]),
     term_days: num(row[C.term]) === null ? null : Math.round(num(row[C.term])!),

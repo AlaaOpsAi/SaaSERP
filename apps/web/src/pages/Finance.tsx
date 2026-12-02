@@ -5,19 +5,19 @@ import { Link } from 'react-router-dom';
 import { api, type Status } from '../api';
 import { useAuth } from '../auth';
 import { Kpi, StatusBadge, Tabs } from '../components/ui';
-import { date, money, pct } from '../format';
+import { date, eventDate, money, pct } from '../format';
 import { useSave } from '../hooks';
 import { t } from '../i18n';
 
 interface Receivables {
-  rows: { id: string; booking_no: string; name: string; status: Status; event_date: string | null; contact_name: string | null;
+  rows: { id: string; booking_no: string; name: string; status: Status; event_date: string | null; event_y?: number | null; event_m?: number | null; event_d?: number | null; contact_name: string | null;
           contact_phone: string | null; owner_code: string | null; revenue: number; contract_value: number | null; paid: number;
           outstanding: number; aging_days: number; last_paid_on: string | null }[];
   buckets: { current: number; d30: number; d60: number; d90: number; over90: number };
   total: number;
 }
 interface PayoutRow { id: string; kind: string; payee_name: string; pct: number; amount: number; status: 'pending' | 'paid'; paid_on: string | null;
-  booking_id: string; booking_no: string; booking_name: string; event_date: string | null; fully_paid_date: string | null }
+  booking_id: string; booking_no: string; booking_name: string; event_date: string | null; event_y?: number | null; event_m?: number | null; event_d?: number | null; fully_paid_date: string | null }
 
 export function Finance() {
   const [tab, setTab] = useState<'receivables' | 'payouts'>('receivables');
@@ -54,7 +54,7 @@ function ReceivablesView() {
                 <tr key={r.id}>
                   <td><Link to={`/bookings/${r.id}`}>{r.booking_no}</Link> <StatusBadge status={r.status} /><div className="small secondary">{r.name}</div></td>
                   <td>{r.contact_name ?? '—'}<div className="small secondary">{r.contact_phone}</div></td>
-                  <td>{date(r.event_date)}</td>
+                  <td>{eventDate(r)}</td>
                   <td>{r.owner_code ?? '—'}</td>
                   <td className="num">{money(r.contract_value ?? r.revenue)}</td>
                   <td className="num">{money(r.paid)}</td>
@@ -91,7 +91,7 @@ function PayoutsView() {
               {data.length === 0 && <tr><td colSpan={8} className="empty">{t("No commission or shares on definite bookings.")}</td></tr>}
               {data.map((p) => (
                 <tr key={p.id}>
-                  <td><Link to={`/bookings/${p.booking_id}`}>{p.booking_no}</Link><div className="small secondary">{p.booking_name} · {date(p.event_date)}</div></td>
+                  <td><Link to={`/bookings/${p.booking_id}`}>{p.booking_no}</Link><div className="small secondary">{p.booking_name} · {eventDate(p)}</div></td>
                   <td>{p.kind === 'commission' ? t("Commission") : t("Share")}</td>
                   <td>{p.payee_name}</td>
                   <td className="num">{pct(p.pct, 0)}</td>

@@ -24,6 +24,33 @@ describe('booking numbers', () => {
   });
 });
 
+describe('flexible event date (Y / M / D)', () => {
+  it('keeps a partly known date, fills the full date only when Y, M and D make a real day', async () => {
+    const c = await newTenant(app);
+    const b = (await book(c, { name: 'Partial', event_y: 2027 })).body;
+    expect(b).toMatchObject({ event_y: 2027, event_m: null, event_d: null, event_date: null, booking_no: 'W2027001' });
+
+    // Adding the month keeps the year; the day completes the date.
+    expect((await c.patch(`/bookings/${b.id}`, { event_m: 3 })).body).toMatchObject({ event_y: 2027, event_m: 3, event_date: null });
+    expect((await c.patch(`/bookings/${b.id}`, { event_d: 14 })).body).toMatchObject({ event_date: '2027-03-14' });
+
+    // A full date from an older client (mobile app) is split into Y / M / D.
+    expect((await c.patch(`/bookings/${b.id}`, { event_date: '2027-05-02' })).body).toMatchObject({ event_y: 2027, event_m: 5, event_d: 2 });
+
+    // Clearing the day keeps year and month, and the full date goes.
+    expect((await c.patch(`/bookings/${b.id}`, { event_d: null })).body).toMatchObject({ event_y: 2027, event_m: 5, event_d: null, event_date: null });
+
+    // 31 February is refused.
+    expect((await c.patch(`/bookings/${b.id}`, { event_m: 2, event_d: 31 })).status).toBe(400);
+
+    // The list's year / month filters use the parts; a year-only contract counts in that year.
+    const y = (await book(c, { name: 'Year only', event_y: 2028 })).body;
+    const ids = async (q: string) => (await c.get(`/bookings?${q}`)).body.rows?.map((r: any) => r.id) ?? (await c.get(`/bookings?${q}`)).body.map((r: any) => r.id);
+    expect(await ids('year=2028')).toEqual([y.id]);
+    expect(await ids('year=2027&month=5')).toEqual([b.id]);
+  });
+});
+
 describe('finance (daily report formulas)', () => {
   it('computes margin, overheads, net profit, commission, shares and outstanding', async () => {
     const c = await newTenant(app);
