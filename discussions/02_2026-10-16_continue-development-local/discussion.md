@@ -753,7 +753,7 @@ Waiting for "build it".
 
 **Deployed to sell-x.co (2026-12-02):** commit `1d750d8`, after a backup (`saaserp-20261202-153820.dump` plus uploads). No database change; the app is up and the live styles contain the change.
 
-**Follow-up (2026-12-02):** the figures were centred in their own row, but the card's 10 px padding sat above that row, so there were about 15 px above the figures and 5 px below. Now the card has no top padding over the table and the totals row (34 px) holds all the room, so there are 11 px above the figures and 11 px below. Checked locally; not yet committed or deployed.
+**Follow-up (2026-12-02):** the figures were centred in their own row, but the card's 10 px padding sat above that row, so there were about 15 px above the figures and 5 px below. Now the card has no top padding over the table and the totals row (34 px) holds all the room, so there are 11 px above the figures and 11 px below. Deployed to sell-x.co (2026-12-02): commit `00ac830`, after a backup (`saaserp-20261202-154736.dump` plus uploads).
 
 ## Local test setup used
 
