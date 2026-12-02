@@ -313,31 +313,33 @@ export function Bookings() {
                       const m = metaOf(c);
                       const style = widthOf(c.id);
                       if (i === 0) return <th key={c.id} style={style}>{t('{n} of {total}', { n: num(rows.length), total: num(data.rows.length) })}</th>;
-                      // Columns side by side with a shared heading (EVENT DATE over Y | M | D) get it here, over all of them.
-                      if (m.group) {
-                        if (metaOf(leaf[i - 1]).group === m.group) return null;
-                        let span = 1;
-                        while (leaf[i + span] && metaOf(leaf[i + span]).group === m.group) span++;
-                        return <th key={c.id} colSpan={span} className="group-head">{m.group}</th>;
-                      }
                       return <th key={c.id} className="num" style={style}>{m.kind === 'money' ? money(sum(m)) : m.id === 'pax' ? num(sum(m)) : ''}</th>;
                     })}
                   </tr>
                 )}
                 {table.getHeaderGroups().map((hg) => (
                   <tr key={hg.id} className="names-row">
-                    {hg.headers.map((h) => {
+                    {hg.headers.map((h, i) => {
                       const m = metaOf(h.column);
                       const sorted = h.column.getIsSorted();
+                      // Side-by-side columns with a shared heading (EVENT DATE over Y | M | D): the heading is
+                      // the first header line, written once over the middle one of the group.
+                      const groupOf = (k: number) => (hg.headers[k] ? metaOf(hg.headers[k].column).group : undefined);
+                      let from = i, to = i;
+                      while (m.group && groupOf(from - 1) === m.group) from--;
+                      while (m.group && groupOf(to + 1) === m.group) to++;
+                      const groupMid = Boolean(m.group) && i === Math.floor((from + to) / 2);
+                      const cls = [m.kind === 'money' || m.kind === 'number' ? 'num' : '', groupMid ? 'group-mid' : ''].filter(Boolean).join(' ');
                       return (
-                        <th key={h.id} className={m.kind === 'money' || m.kind === 'number' ? 'num' : ''} style={widthOf(h.column.id)}
+                        <th key={h.id} className={cls} style={widthOf(h.column.id)}
                           aria-sort={sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined}>
                           <span className="grid-th">
                             <button type="button" className="th-sort" onClick={h.column.getToggleSortingHandler()} title={m.label}>
-                              <span className="th-label">{m.head ?? m.label}</span>{sorted ? (sorted === 'asc' ? ' ↑' : ' ↓') : ''}
+                              <span className="th-label">{m.group ? `\u00a0\n${m.head ?? m.label}` : m.head ?? m.label}</span>{sorted ? (sorted === 'asc' ? ' ↑' : ' ↓') : ''}
                             </button>
                             <ColumnFilter column={h.column} onDefault={() => resetColumn(h.column.id)} />
                           </span>
+                          {groupMid && <span className="th-group" aria-hidden>{m.group}</span>}
                           {/* Drag to resize; double-click to size the column to its values again. */}
                           <span className="col-resize" role="separator" aria-orientation="vertical"
                             aria-label={t('Resize {col}', { col: m.label })} title={t('Drag to resize; double-click to fit')}

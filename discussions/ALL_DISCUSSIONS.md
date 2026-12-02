@@ -2541,6 +2541,12 @@ Waiting for "build it".
 
 **Deployed to sell-x.co (2026-12-02):** commit `5278fe2`, after a backup (`saaserp-20261202-161845.dump` plus uploads). No database change; the app is up and the live contract-list file contains the new columns.
 
+**Follow-up (2026-12-02):** EVENT DATE should be in the column-header row, not the totals line; and every header's first line should start at the top, with every ▾ on one bottom line, whether the header has 1 line or 2.
+- EVENT DATE is now the first header line of the group, written once over its middle column (M), with Y / M / D as the second line. It passes under the fixed first column when scrolling.
+- All header labels are top-aligned and every ▾ is pinned to the bottom of its header (measured: all labels start at the same top, all ▾ end on the same line).
+- The totals line has no heading any more.
+- Checked locally; not yet committed or deployed.
+
 ### Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.
