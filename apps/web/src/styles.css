@@ -928,3 +928,17 @@ button.edit-btn:hover { background: #333; }
 .ymd-input select { min-width: 0; font-variant-numeric: tabular-nums; }
 .ymd-input .ymd-y { flex: 1.6 1 0; }
 .ymd-input .ymd-md { flex: 1 1 0; }
+
+/* ---- User request 2026-12-02: contract list ---- */
+/* The right-hand scrollbar sits at the window edge, with no empty room beside it. */
+.main:has(.grid-wrap) .card.flush:has(> .grid-wrap) {
+  margin-inline-end: -12px; padding-inline-end: 0; border-inline-end: none;
+  border-start-end-radius: 0; border-end-end-radius: 0;
+}
+/* A lower header block: the totals row and the column names take less height. */
+.grid-wrap .contract-grid thead .totals-row th { height: 22px; padding-block: 1px; line-height: 1.2; }
+.grid-wrap .contract-grid thead .names-row th { padding-block: 2px; line-height: 1.15; }
+.contract-grid .th-sort { padding-block: 0; min-height: 0; line-height: 1.15; }
+.contract-grid .grid-th, .contract-grid th.num .grid-th { gap: 1px; }
+.contract-grid .col-filter { width: 16px; height: 14px; }
+.contract-grid .col-filter .ico { width: 11px; height: 11px; }

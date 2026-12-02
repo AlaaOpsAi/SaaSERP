@@ -405,7 +405,7 @@ function NewBooking({ onClose, onCreated }: { onClose: () => void; onCreated: (i
 
   return (
     <Modal
-      title={t("New contract")}
+      title={t("NEW CONTRACT")}
       onClose={onClose}
       dirty={dirty}
       footer={<FormActions formId="new-booking" saving={save.isPending} onCancel={confirmDiscard(dirty, onClose)} saveLabel={t("Create contract")}

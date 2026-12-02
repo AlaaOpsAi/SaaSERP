@@ -730,6 +730,16 @@ Waiting for "build it".
 
 **Deployed to sell-x.co (2026-12-02):** commit `a45738f`, after a backup (`saaserp-20261202-143914.dump` plus uploads). No database change. The app is up, the site answers, and the live contract-list file contains the MATCH filter.
 
+## Contract list: scrollbar room, lower header, NEW CONTRACT title (user request 2026-12-02)
+
+**Request:** the right scrollbar of the contract list had a lot of empty room beside it; the block on top of the columns (totals and column names) was too tall; the new contract window should say "NEW CONTRACT".
+
+**Built, not yet committed or deployed** (`apps/web/src/styles.css`, `pages/Bookings.tsx`):
+- The list's card reaches the window's right edge, so its scrollbar sits at the edge with no gap (it ended 23 px short before).
+- Totals row 34 → 22 px; column names 68 → 57 px (tighter line height and padding, ▾ 18 → 14 px high, still under the name).
+- The new contract window's title: "NEW CONTRACT".
+- Checked locally at 1400 × 860.
+
 ## Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.
