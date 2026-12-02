@@ -942,3 +942,18 @@ button.edit-btn:hover { background: #333; }
 .contract-grid .grid-th, .contract-grid th.num .grid-th { gap: 1px; }
 .contract-grid .col-filter { width: 16px; height: 14px; }
 .contract-grid .col-filter .ico { width: 11px; height: 11px; }
+
+/* ---- User request 2026-12-02 (2): fixed first column, centred totals ---- */
+/* CONTRACT ID stays in place when scrolling sideways: a solid line on its right shows where it ends,
+   so the columns sliding under it never look mixed with it. (A shadow, because a sticky cell's own
+   border scrolls away in a collapsed table.) */
+.grid-wrap .contract-grid thead th:first-child,
+.grid-wrap .contract-grid tbody td:first-child,
+.grid-wrap .contract-grid tfoot td:first-child {
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--text) 45%, transparent), 4px 0 6px -4px rgb(0 0 0 / 0.45);
+}
+.grid-wrap .contract-grid thead .totals-row th:first-child {
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--text) 45%, transparent), 4px 0 6px -4px rgb(0 0 0 / 0.45);
+}
+/* The totals sit in the middle of their row, with a little room above the column names. */
+.grid-wrap .contract-grid thead .totals-row th { height: 28px; vertical-align: middle; padding-block: 3px; }

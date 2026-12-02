@@ -742,6 +742,15 @@ Waiting for "build it".
 
 **Deployed to sell-x.co (2026-12-02):** commit `5e1b95b`, after a backup (`saaserp-20261202-150334.dump` plus uploads). No database change; the app is up and the live files contain the new styles and title.
 
+## Contract list: fixed first column line, centred totals (user request 2026-12-02)
+
+**Request:** when scrolling the columns sideways, the fixed first column (CONTRACT ID) looked mixed with the columns sliding under it; it needs a line on its right. The totals sat right on top of the column names; they should be in the middle of their row.
+
+**Built, not yet committed or deployed** (`apps/web/src/styles.css`):
+- CONTRACT ID (header, totals and every row) has a solid line on its right plus a light shadow, so it reads as a fixed column. It works in both light and dark themes.
+- The totals row is 28 px with its figures centred vertically (it was 22 px with the figures at the bottom).
+- Checked locally: scrolled 400 px sideways, the line stays and the columns pass under it.
+
 ## Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.
