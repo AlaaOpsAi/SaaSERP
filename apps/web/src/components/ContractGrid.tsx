@@ -237,7 +237,7 @@ export function describeFilter(c: GridColumn, v: unknown): string {
 }
 
 /** The Excel-style drop-down under a column header: sort, then a tick-list or from / to. */
-export function ColumnFilter({ column }: { column: Column<Booking, unknown> }) {
+export function ColumnFilter({ column, onDefault }: { column: Column<Booking, unknown>; onDefault?: () => void }) {
   const meta = metaOf(column);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -245,11 +245,12 @@ export function ColumnFilter({ column }: { column: Column<Booking, unknown> }) {
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const active = column.getIsFiltered();
-  // Dates are applied with OK only, so FROM and TO can both be chosen first (customer comment 11).
+  // Every filter (dates, number ranges, value lists) is applied with OK only, as in Excel
+  // (customer comments 11 and 12). Closing without OK leaves the filter as it was.
   const isDate = meta.kind === 'date';
-  const [draft, setDraft] = useState<Range | undefined>();
-  const toggle = () => setOpen((v) => { if (!v) setDraft(column.getFilterValue() as Range | undefined); return !v; });
-  const ok = () => { if (isDate) column.setFilterValue(draft); setOpen(false); };
+  const [draft, setDraft] = useState<unknown>();
+  const toggle = () => setOpen((v) => { if (!v) setDraft(column.getFilterValue()); return !v; });
+  const ok = () => { column.setFilterValue(draft); setOpen(false); };
 
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
@@ -287,9 +288,13 @@ export function ColumnFilter({ column }: { column: Column<Booking, unknown> }) {
             </button>
           </div>
           {meta.kind === 'text'
-            ? <ValueList column={column} meta={meta} search={search} setSearch={setSearch} />
-            : isDate ? <YmdRange value={draft} onChange={setDraft} />
-              : <RangeFilter column={column} meta={meta} />}
+            ? <ValueList column={column} meta={meta} search={search} setSearch={setSearch} picked={draft as string[] | undefined} onChange={setDraft} />
+            : isDate ? <YmdRange value={draft as Range | undefined} onChange={setDraft} />
+              : <RangeFilter value={draft as Range | undefined} onChange={setDraft} />}
+          {/* DEFAULT SETTINGS (customer comment 12): this column's filter and sort back to the company's standard view. */}
+          {onDefault && (
+            <button type="button" className="sm" onClick={() => { onDefault(); setOpen(false); }}>{t('DEFAULT SETTINGS')}</button>
+          )}
           <div className="spread">
             <button type="button" className="sm ghost" disabled={!active && !draft} onClick={() => { setDraft(undefined); column.setFilterValue(undefined); }}>{t('Clear filter')}</button>
             <button type="button" className="sm primary" onClick={ok}><Check className="ico" aria-hidden /> {t('OK')}</button>
@@ -301,19 +306,22 @@ export function ColumnFilter({ column }: { column: Column<Booking, unknown> }) {
   );
 }
 
-function ValueList({ column, meta, search, setSearch }: { column: Column<Booking, unknown>; meta: GridColumn; search: string; setSearch: (s: string) => void }) {
+function ValueList({ column, meta, search, setSearch, picked, onChange }: {
+  column: Column<Booking, unknown>; meta: GridColumn; search: string; setSearch: (s: string) => void;
+  picked: string[] | undefined; onChange: (v: string[] | undefined) => void;
+}) {
   const facets = column.getFacetedUniqueValues();
   // Every value the other filters leave, plus any already picked, A → Z as shown.
   const values = useMemo(() => {
     const keys = new Set<string>([...facets.keys()].map((k) => String(k ?? '')));
     for (const v of (column.getFilterValue() as string[] | undefined) ?? []) keys.add(v);
-    return [...keys].map((k) => ({ key: k, label: showValue(meta, k === '' ? undefined : k) || t('(blank)'), count: facets.get(k === '' ? undefined : k) ?? 0 }))
+    return [...keys].filter((k) => k !== '\u0000none')
+      .map((k) => ({ key: k, label: showValue(meta, k === '' ? undefined : k) || t('(blank)'), count: facets.get(k === '' ? undefined : k) ?? 0 }))
       .sort((a, b) => compareKeys(meta, a.key, b.key, a.label, b.label));
   }, [facets, column, meta]);
-  const picked = column.getFilterValue() as string[] | undefined;
   const isOn = (k: string) => !picked || picked.includes(k);
   const shown = values.filter((v) => v.label.toLowerCase().includes(search.toLowerCase()));
-  const setPicked = (next: string[]) => column.setFilterValue(next.length === values.length ? undefined : next.length ? next : ['\u0000none']);
+  const setPicked = (next: string[]) => onChange(next.length === values.length ? undefined : next.length ? next : ['\u0000none']);
   const toggle = (k: string) => setPicked(isOn(k) ? values.map((v) => v.key).filter((x) => isOn(x) && x !== k) : [...values.map((v) => v.key).filter(isOn), k]);
   const allShown = shown.every((v) => isOn(v.key));
 
@@ -341,10 +349,13 @@ function ValueList({ column, meta, search, setSearch }: { column: Column<Booking
   );
 }
 
-function RangeFilter({ column, meta }: { column: Column<Booking, unknown>; meta: GridColumn }) {
-  const r = (column.getFilterValue() as Range | undefined) ?? {};
+function RangeFilter({ value, onChange }: { value: Range | undefined; onChange: (r: Range | undefined) => void }) {
+  const r = value ?? {};
   const type = 'number';
-  const set = (k: keyof Range, v: string) => column.setFilterValue({ ...r, [k]: v });
+  const set = (k: keyof Range, v: string) => {
+    const next = { ...r, [k]: v };
+    onChange((next.min ?? '') === '' && (next.max ?? '') === '' ? undefined : next);
+  };
   return (
     <div className="range-filter">
       <label>{t('From')}<input type={type} value={r.min ?? ''} onChange={(e) => set('min', e.target.value)} autoFocus /></label>

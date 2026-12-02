@@ -138,6 +138,14 @@ export function Bookings() {
     return () => cancelAnimationFrame(id);
   }, [data, state.filters, state.search, state.sorting]);
 
+  /** DEFAULT SETTINGS in a column filter (customer comment 12): that column's filter and sort as in the company's standard view. */
+  const resetColumn = (id: string) => {
+    const std = fromView(views.find((x) => x.name === company.standard));
+    set({
+      filters: [...state.filters.filter((f) => f.id !== id), ...std.filters.filter((f) => f.id === id)],
+      sorting: [...state.sorting.filter((x) => x.id !== id), ...std.sorting.filter((x) => x.id === id)],
+    });
+  };
   const applyView = (name: string) => {
     setViewName(name);
     setState(fromView(views.find((x) => x.name === name)));
@@ -297,7 +305,7 @@ export function Bookings() {
                             <button type="button" className="th-sort" onClick={h.column.getToggleSortingHandler()} title={m.label}>
                               <span className="th-label">{m.head ?? m.label}</span>{sorted ? (sorted === 'asc' ? ' ↑' : ' ↓') : ''}
                             </button>
-                            <ColumnFilter column={h.column} />
+                            <ColumnFilter column={h.column} onDefault={() => resetColumn(h.column.id)} />
                           </span>
                           {/* Drag to resize; double-click to size the column to its values again. */}
                           <span className="col-resize" role="separator" aria-orientation="vertical"

@@ -2070,6 +2070,17 @@ Not building until the user confirms (standing instruction).
 
 **Build plan** (proposal sections 4–5): modules foundation (per-workspace modules, request from Admin & IT, operator grants, server-enforced), then HR phase 1. Waiting for "build it".
 
+**Built (2026-12-02):**
+- All five phases are built.
+- The user chose logo **option A**.
+- Details and checks are in the recommendations file.
+- Rollback point: `rollback/2026-12-02-before-comment-12`.
+
+**Open:**
+- the WEDX rename on the live data;
+- ▾ filters on the other lists;
+- the customer's review of the permission matrix.
+
 **Built (2026-10-24) after "build it":** see [docs/MODULES-AND-HR.md](../docs/MODULES-AND-HR.md).
 - **Modules:**
   - `tenants.modules` and module requests;
@@ -2380,6 +2391,57 @@ The user bought `sell-x.co` at **Namecheap** and chose it as the app's main addr
 **Users:** everyone signs in once on the new address.
 
 **To go back:** restore `.env.before-sellx`, delete `deploy/sites/redirects.caddy`, then run `dc up -d app caddy`.
+
+### Customer comment 12: totals, filters, login, users, print rights, branding (2026-12-02)
+
+The customer sent 18 points.
+
+**Recommendations:** `outputs/comment-12-recommendations.md`. **Nothing is built yet; waiting for answers.**
+
+**Already done** (comments 10 and 11):
+- the totals row with count and sums;
+- Excel headers, centred;
+- capital Home titles;
+- Select all;
+- OK for date filters.
+
+**New:**
+- totals row without a frame, 15 px;
+- the ▾ centred under each header;
+- every filter applies on OK only;
+- DEFAULT SETTINGS in each column filter;
+- LOGIN / LOGOUT;
+- black EDIT buttons;
+- tab title SELL-X;
+- search and MERGE for users;
+- new users created from the employee record;
+- a PRINT REPORTS right, removed for resigned staff;
+- unsubscribed icons hidden;
+- every table in the contract style;
+- Y / M / D number columns for dates;
+- an X-SELL logo.
+
+**WEDX missing:** business unit W is named "MelindaX" in the live data.
+
+**Status check against the code** (at the user's request): 6 points already implemented, 8 partly, 8 not yet. The lists are at the top of the recommendations file. The partly done ones include **MERGE**, which today exists only when saving a user clashes with another user.
+
+**Answers (2026-12-02):** the user chose the recommendations:
+- Default Settings resets only that column.
+- Dates get automatic Y / M / D number columns.
+- New users are created from HR employee records.
+- Unit W is renamed to WEDX.
+- MERGE is for users only.
+- **SELL-X** is the single product name.
+
+Waiting for "build it".
+
+**Six questions:**
+1. What Default Settings resets.
+2. The reason for Y / M / D dates.
+3. What the "CRM DB" is.
+4. WEDX: rename unit W, or add it as a new unit.
+5. Merge users only, or clients too.
+6. The single product name.
 
 ### Local test setup used
 

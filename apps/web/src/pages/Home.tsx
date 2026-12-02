@@ -31,10 +31,12 @@ export function Home() {
     staleTime: 60_000,
   });
 
-  const visible = (m: Module) => m.area === 'all' || can(m.area);
+  const isAdmin = can('admin');
+  // Customer comment 12: people see only the icons they can use. Admins also see modules not
+  // subscribed (to request them) and the ones still to come.
+  const visible = (m: Module) => (m.area === 'all' || can(m.area)) && (isAdmin || (Boolean(m.to) && !missing(m)));
   const saved = ordered(me?.tenant.home_order);
   const modules = (editing ? ordered(editing) : saved).filter(visible);
-  const isAdmin = can('admin');
 
   function move(key: string, to: number) {
     setEditing((cur) => {

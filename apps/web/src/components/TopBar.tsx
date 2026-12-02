@@ -21,6 +21,8 @@ export function TopBar() {
   const [open, setOpen] = useState(false);
   const { data: bell } = useQuery({ queryKey: ['notifications'], queryFn: () => api<{ unread: number }>('/notifications'), refetchInterval: 60_000 });
   useEffect(() => setOpen(false), [location.pathname]);
+  // PRINT REPORTS right (customer comment 12): without it, the browser's own print shows a notice instead of the page.
+  useEffect(() => { document.body.classList.toggle('print-off', Boolean(me && !me.rights.print)); }, [me]);
   if (!me) return null;
   const unread = bell?.unread ?? 0;
   return (
@@ -135,7 +137,7 @@ function MenuPanel({ onClose }: { onClose: () => void }) {
         </nav>
         <div className="menu-foot">
           <NavLink to="/preferences" className="menu-item" onClick={onClose}><Settings className="ico" aria-hidden /> {t('Preferences')}</NavLink>
-          <button className="menu-item danger-text" onClick={signOut}>⎋ {t('Sign out')}</button>
+          <button className="menu-item danger-text" onClick={signOut}>⎋ {t('LOGOUT')}</button>
           <div className="small muted" style={{ padding: '6px 10px' }}>{me.tenant.slug} · {me.tenant.plan}</div>
         </div>
       </aside>

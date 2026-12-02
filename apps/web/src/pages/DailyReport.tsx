@@ -95,7 +95,7 @@ export function DailyReport() {
             {users?.filter((u) => u.in_my_team && u.is_active).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
         )}
-        <button onClick={() => window.print()}>{t('Print')}</button>
+        {me?.rights.print && <button onClick={() => window.print()}>{t('Print')}</button>}
         {me?.rights.export && (
           <button onClick={() => { setError(null); download(`/reports/daily-activity?${qs}&format=xlsx`, `activity-${range.from}${period === 'month' ? `_${range.to}` : ''}.xlsx`).catch(setError); }}>
             {t('Download Excel')}

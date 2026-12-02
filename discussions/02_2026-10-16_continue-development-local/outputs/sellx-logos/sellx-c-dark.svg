@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 156" width="480" height="156">
+  <text x="24" y="104" font-family="'Montserrat','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="84" font-weight="300" letter-spacing="6" fill="#ffffff">SELL</text>
+  <text x="246" y="104" font-family="'Montserrat','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="84" font-weight="300" fill="#ffffff">-</text>
+  <g transform="translate(300 34)" fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 82 L80 8" stroke="#E6007E"/><path d="M42 8 H80 V46" stroke="#E6007E"/>
+    <path d="M6 8 L80 82" stroke="#ffffff"/>
+  </g>
+</svg>

@@ -193,6 +193,9 @@ function Team() {
   const canTransfer = (u: User) => can('manage') && u.id !== me?.id && (me?.sees_all || me?.team_ids.includes(u.id));
   // Opens on the list; the org chart is one click away (customer comment 11).
   const [view, setView] = useState<'chart' | 'list'>('list');
+  // Customer comment 12: search the user details, and merge duplicate users.
+  const [query, setQuery] = useState('');
+  const [merging, setMerging] = useState(false);
   const kids = byManager(users ?? []);
   const nameOf = (id: string | null) => users?.find((u) => u.id === id)?.name ?? '—';
 
@@ -211,7 +214,7 @@ function Team() {
           </div>
           <span className="muted small">{[departments?.find((d) => d.id === u.department_id)?.name, u.level ? `${t('Level')} ${u.level}` : null].filter(Boolean).join(' · ')}</span>
           {canTransfer(u) && u.is_active && <button className="sm ghost" onClick={() => setTransferring(u)}>{t("Transfer…")}</button>}
-          {can('admin') && <button className="sm ghost" onClick={() => setEditing(u)}>{t("Edit")}</button>}
+          {can('admin') && <button className="sm edit-btn" onClick={() => setEditing(u)}>{t('EDIT')}</button>}
         </div>
         {(kids.get(u.id) ?? []).length > 0 && (
           <ul>{kids.get(u.id)!.map((k) => <Node key={k.id} u={k} depth={depth + 1} />)}</ul>
@@ -240,6 +243,8 @@ function Team() {
             <button role="tab" aria-selected={view === 'chart'} className={view === 'chart' ? 'on' : ''} onClick={() => setView('chart')}>{t("Org chart")}</button>
             <button role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>{t("List")}</button>
           </div>
+          <input type="search" className="team-search" placeholder={t('Search users…')} aria-label={t('Search users')} value={query} onChange={(e) => { setQuery(e.target.value); setView('list'); }} />
+          {can('admin') && <button className="sm" onClick={() => setMerging(true)}>{t('MERGE')}</button>}
           {can('admin') && <button className="primary sm" onClick={() => setEditing({ role: 'sales', is_active: true, data_scope: 'team' })}>{t("Add user")}</button>}
         </div>
       </div>
@@ -250,7 +255,12 @@ function Team() {
           <table>
             <thead><tr><th>{t("Name")}</th><th>{t("Department")}</th><th>{t("Level")}</th><th>{t("Company")}</th><th>{t("Employee ID")}</th><th>{t("Code")}</th><th>{t("Email")}</th><th>{t("Role")}</th><th>{t("Reports to")}</th><th>{t("Can see")}</th><th>{t("Status")}</th><th>{t("Last login")}</th><th /></tr></thead>
             <tbody>
-              {users?.map((u) => (
+              {users?.filter((u) => {
+                const q = query.trim().toLowerCase();
+                if (!q) return true;
+                return [u.name, u.code, u.email, u.employee_no, u.job_title, departments?.find((d) => d.id === u.department_id)?.name,
+                  units?.find((b) => b.id === u.business_unit_id)?.name].some((x) => (x ?? '').toLowerCase().includes(q));
+              }).map((u) => (
                 <tr key={u.id}>
                   <td>{u.name}{u.job_title && <div className="small muted">{u.job_title}</div>}</td>
                   <td>{departments?.find((d) => d.id === u.department_id)?.name ?? '—'}</td>
@@ -265,7 +275,7 @@ function Team() {
                   <td>{dateTime(u.last_login_at)}</td>
                   <td className="num">
                     {canTransfer(u) && u.is_active && <button className="sm ghost" onClick={() => setTransferring(u)}>{t("Transfer…")}</button>}
-                    {can('admin') && <button className="sm ghost" onClick={() => setEditing(u)}>{t("Edit")}</button>}
+                    {can('admin') && <button className="sm edit-btn" onClick={() => setEditing(u)}>{t('EDIT')}</button>}
                   </td>
                 </tr>
               ))}
@@ -275,8 +285,57 @@ function Team() {
       )}
       {editing && <UserModal user={editing} onClose={() => setEditing(null)} />}
       {transferring && <TransferModal user={transferring} onClose={() => setTransferring(null)} />}
+      {merging && <MergeModal onClose={() => setMerging(false)} />}
     </div>
     </div>
+  );
+}
+
+/** MERGE (customer comment 12): two users who are the same person; choose the correct one to keep. */
+function MergeModal({ onClose }: { onClose: () => void }) {
+  const { me } = useAuth();
+  const { data: users } = useUsers();
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [keep, setKeep] = useState<'a' | 'b'>('a');
+  const merge = useSave((v: { source: string; target: string }) => api(`/users/${v.source}/merge-into/${v.target}`, { method: 'POST' }),
+    [['users'], ['bookings'], ['dashboard'], ['booking'], ['hr']]);
+  const label = (u: User) => [u.name, u.code, u.email, u.employee_no].filter(Boolean).join(' · ') + (u.is_active ? '' : ` (${t('Inactive')})`);
+  const list = users ?? [];
+  const ua = list.find((u) => u.id === a);
+  const ub = list.find((u) => u.id === b);
+  const kept = keep === 'a' ? ua : ub;
+  const gone = keep === 'a' ? ub : ua;
+  const blocked = gone?.id === me?.id;
+  return (
+    <Modal title={t('Merge duplicate users')} onClose={onClose}
+      footer={merge.isSuccess ? <button className="primary" onClick={onClose}>{t('OK')}</button> : <>
+        <button onClick={onClose}>{t('Cancel')}</button>
+        <button className="danger" disabled={!kept || !gone || a === b || blocked || merge.isPending}
+          onClick={() => merge.mutate({ source: gone!.id, target: kept!.id })}>{t('MERGE')}</button>
+      </>}>
+      <div className="stack">
+        <ErrorNote error={merge.error} />
+        {merge.isSuccess ? (
+          <div className="alert info">{t('{a} was merged into {b}. {a} is kept as deactivated.', { a: gone?.name ?? '', b: kept?.name ?? '' })}</div>
+        ) : (
+          <>
+            <p className="small secondary" style={{ margin: 0 }}>{t('Pick the two users who are the same person, then choose the correct one. The other one’s contracts, follow-ups, clients and history move to it, and it is deactivated (not deleted).')}</p>
+            {([['a', a, setA], ['b', b, setB]] as const).map(([k, v, setV]) => (
+              <div key={k} className="row merge-pick">
+                <label className="check"><input type="radio" name="keep" checked={keep === k} onChange={() => setKeep(k)} /> {t('Correct one')}</label>
+                <select className="grow" value={v} onChange={(e) => setV(e.target.value)} aria-label={k === 'a' ? t('First user') : t('Second user')}>
+                  <option value="">{k === 'a' ? t('— first user —') : t('— second user —')}</option>
+                  {list.filter((u) => u.id !== (k === 'a' ? b : a)).map((u) => <option key={u.id} value={u.id}>{label(u)}</option>)}
+                </select>
+              </div>
+            ))}
+            {kept && gone && <div className="alert info">{t('Keeps {b}; {a} is deactivated.', { a: gone.name, b: kept.name })}</div>}
+            {blocked && <div className="alert">{t('You cannot merge away your own account; choose your account as the correct one.')}</div>}
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 
@@ -356,8 +415,30 @@ function UserModal({ user, onClose }: { user: Partial<User>; onClose: () => void
   }
   const seesAllByRole = form.role === 'owner' || form.role === 'admin';
   const [mergeTarget, setMergeTarget] = useState('');
+  // Customer comment 12: a new user is registered from their HR employee record.
+  const [employeeId, setEmployeeId] = useState('');
+  const { data: hr } = useQuery({
+    queryKey: ['hr', 'employees'], enabled: !user.id,
+    queryFn: () => api<{ employees: { id: string | null; user_id: string | null; employee_no: string | null; first_name: string; last_name: string | null;
+      company: string | null; department: string | null; position: string | null; work_email: string | null; joining_date: string | null; status: string }[] }>('/hr/employees'),
+  });
+  const free = (hr?.employees ?? []).filter((e) => e.id && !e.user_id && e.status !== 'inactive');
+  const squash = (x: string | null | undefined) => (x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const fromEmployee = (id: string) => {
+    setEmployeeId(id);
+    const e = free.find((x) => x.id === id);
+    if (!e) return;
+    set('name')([e.first_name, e.last_name].filter(Boolean).join(' '));
+    if (e.work_email) set('email')(e.work_email.toLowerCase());
+    if (e.position) set('job_title')(e.position.slice(0, 60));
+    if (e.joining_date) set('hired_on')(e.joining_date.slice(0, 10));
+    const unit = units?.find((b) => squash(b.name) === squash(e.company) || squash(b.code) === squash(e.company));
+    if (unit) set('business_unit_id')(unit.id);
+    const dep = departments?.find((d) => squash(d.name) === squash(e.department));
+    if (dep) set('department_id')(dep.id);
+  };
   const save = useSave(() => {
-    const body = { ...form, password: form.password || undefined };
+    const body = { ...form, password: form.password || undefined, ...(employeeId ? { employee_id: employeeId } : {}) };
     return user.id ? api(`/users/${user.id}`, { method: 'PATCH', body }) : api('/users', { body });
   }, [['users']]);
   const merge = useSave((v: { source: string; target: string }) => api(`/users/${v.source}/merge-into/${v.target}`, { method: 'POST' }),
@@ -379,8 +460,8 @@ function UserModal({ user, onClose }: { user: Partial<User>; onClose: () => void
           <div className="alert info stack" style={{ gap: 8 }}>
             <span>
               {keepExisting
-                ? <>{t("Merging moves")}{' '}{user.name}{t("'s bookings, activities and payouts to")}{' '}<strong>{existing.name}</strong>{t(", then removes")}{' '}{user.name}.</>
-                : <>{t("Merging moves")}{' '}<strong>{existing.name}</strong>{t("'s bookings, activities and payouts to")}{' '}{user.name}{t(", then removes")}{' '}{existing.name}{t(". Then save again.")}</>}
+                ? <>{t("Merging moves")}{' '}{user.name}{t("'s bookings, activities and payouts to")}{' '}<strong>{existing.name}</strong>{t(", then deactivates")}{' '}{user.name}.</>
+                : <>{t("Merging moves")}{' '}<strong>{existing.name}</strong>{t("'s bookings, activities and payouts to")}{' '}{user.name}{t(", then deactivates")}{' '}{existing.name}{t(". Then save again.")}</>}
             </span>
             <div>
               <button type="button" className="sm primary" disabled={merge.isPending}
@@ -392,6 +473,14 @@ function UserModal({ user, onClose }: { user: Partial<User>; onClose: () => void
               </button>
             </div>
           </div>
+        )}
+        {!user.id && free.length > 0 && (
+          <Field label={t("From employee record (HR)")}>
+            <select value={employeeId} onChange={(e) => fromEmployee(e.target.value)}>
+              <option value="">{t('— choose the employee —')}</option>
+              {free.map((e) => <option key={e.id!} value={e.id!}>{[e.employee_no, [e.first_name, e.last_name].filter(Boolean).join(' '), e.company, e.department].filter(Boolean).join(' · ')}</option>)}
+            </select>
+          </Field>
         )}
         <div className="form-grid">
           <Field label={t("Name")}><input required {...bind('name')} /></Field>
@@ -482,7 +571,7 @@ function UserModal({ user, onClose }: { user: Partial<User>; onClose: () => void
 }
 
 type PermissionsData = { levels: Record<string, string>; rights: Record<number, Record<DataRight, boolean>>; defaults: Record<number, Record<DataRight, boolean>> };
-const RIGHTS: [DataRight, string][] = [['export', 'Export Excel'], ['download', 'Download documents & files'], ['print', 'Print documents'], ['hr', 'Manage employee records (HR)']];
+const RIGHTS: [DataRight, string][] = [['export', 'Export Excel'], ['download', 'Download documents & files'], ['print', 'PRINT REPORTS'], ['hr', 'Manage employee records (HR)']];
 
 /** Departments for the org chart. */
 function Departments() {

@@ -57,7 +57,8 @@ export function levelRights(tenantSettings: unknown): Record<number, Rights> {
 /** What this user may do with data. */
 export async function rightsOf(db: Db, userId: string): Promise<Rights & { level: number }> {
   const { rows } = await db.query(
-    `SELECT u.role, u.data_scope, u.level, u.permission_overrides, t.level_permissions, d.name AS department
+    `SELECT u.role, u.data_scope, u.level, u.permission_overrides, t.level_permissions, d.name AS department,
+            (SELECT e.status FROM employees e WHERE e.user_id = u.id ORDER BY e.status LIMIT 1) AS employee_status
      FROM users u JOIN tenants t ON t.id = u.tenant_id LEFT JOIN departments d ON d.id = u.department_id WHERE u.id = $1`, [userId]);
   const u = rows[0];
   if (!u) return { level: 6, ...DEFAULT_LEVEL_RIGHTS[6] };
@@ -65,13 +66,16 @@ export async function rightsOf(db: Db, userId: string): Promise<Rights & { level
   if (u.role === 'owner') return { level, export: true, download: true, print: true, hr: true };
   const byLevel = levelRights(u.level_permissions)[level];
   const inHr = /^(hr|human resources)$/i.test(u.department ?? '');
-  return { level, ...byLevel, hr: byLevel.hr || inHr, ...pick(u.permission_overrides) };
+  const rights = { level, ...byLevel, hr: byLevel.hr || inHr, ...pick(u.permission_overrides) };
+  // Customer comment 12: someone who has left (HR record inactive) may no longer print, export or download.
+  if (u.employee_status === 'inactive') Object.assign(rights, { print: false, export: false, download: false });
+  return rights;
 }
 
 const MESSAGES: Record<DataRight, string> = {
   export: 'You do not have permission to export data. Ask an admin if you need it.',
   download: 'You can view this document on screen, but not download it.',
-  print: 'You do not have permission to print documents.',
+  print: 'You do not have permission to print reports.',
   hr: 'Only HR can change employee records.',
 };
 

@@ -74,7 +74,7 @@ export function WeekPlan() {
             {t('Move {n} unfinished to the next week', { n: open })}
           </button>
         )}
-        <button onClick={() => window.print()}>{t('Print')}</button>
+        {me?.rights.print && <button onClick={() => window.print()}>{t('Print')}</button>}
       </div>
       <ErrorNote error={error} />
       {moved !== null && <div className="alert info no-print">{t('{n} activities moved to the next week.', { n: moved })}</div>}

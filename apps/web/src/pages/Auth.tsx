@@ -1,3 +1,4 @@
+import { SellxLogo } from '../components/SellxLogo';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
@@ -71,8 +72,9 @@ export function Login({ onLanguage }: { onLanguage?: (code: string) => void }) {
     <div className="auth-page">
       <form className="card auth-card stack" onSubmit={submit}>
         <LanguageSwitch onChange={onLanguage} />
+        <SellxLogo className="auth-logo" />
         <div>
-          <h1>{t("Sign in")}</h1>
+          <h1>{t("LOGIN")}</h1>
           <p className="secondary auth-tagline" style={{ margin: 0 }}>{TAGLINE}</p>
         </div>
         {inactive && (
@@ -93,9 +95,9 @@ export function Login({ onLanguage }: { onLanguage?: (code: string) => void }) {
             </select>
           </Field>
         )}
-        <button className="primary" disabled={busy}>{busy ? t("Signing in…") : t("Sign in")}</button>
+        <button className="primary login-btn" disabled={busy}>{busy ? t("Logging in…") : t("LOGIN")}</button>
         <div className="new-company">
-          <span className="small secondary">{t("NEW TO X-SELL ERP?")}</span>
+          <span className="small secondary">{t("NEW TO SELL-X?")}</span>
           <Link to="/signup" className="btn">{t("New company")}</Link>
         </div>
       </form>
@@ -240,7 +242,7 @@ export function Signup({ onLanguage }: { onLanguage?: (code: string) => void }) 
           <textarea maxLength={1000} value={f.note} onChange={set('note')} placeholder={t("e.g. Wedding planner, 6 sales staff, ~300 events a year")} />
         </Field>
         <button className="primary" disabled={busy}>{busy ? t("Sending…") : t("Request workspace")}</button>
-        <p className="small secondary" style={{ margin: 0 }}>{t("Already approved?")}{' '}<Link to="/login">{t("Sign in")}</Link></p>
+        <p className="small secondary" style={{ margin: 0 }}>{t("Already approved?")}{' '}<Link to="/login">{t("LOGIN")}</Link></p>
       </form>
     </div>
   );

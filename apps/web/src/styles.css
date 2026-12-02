@@ -879,3 +879,42 @@ th:hover .col-filter, .col-filter:focus-visible, .col-filter[aria-expanded="true
 .crop-canvas:active { cursor: grabbing; }
 .crop-zoom { display: flex; align-items: center; gap: 8px; }
 .crop-zoom input { flex: 1; }
+
+/* ---- Customer comment 12 ---- */
+/* Totals above the header like the Excel: no frame, no fill, just the bold figures, a little bigger. */
+.grid-wrap .contract-grid thead .totals-row th { font-size: 15px; background: var(--surface); border: none; box-shadow: none; }
+/* The filter ▾ sits centred under the header text. */
+.contract-grid .grid-th, .contract-grid th.num .grid-th { flex-direction: column; justify-content: center; align-items: center; gap: 2px; }
+.contract-grid .th-sort { flex: none; width: 100%; }
+/* EDIT: a proper button, capitals, black box with a thin white frame. */
+button.edit-btn, .btn.edit-btn {
+  background: #111; color: #fff; border: 1px solid #fff; outline: 1px solid #111;
+  text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600;
+}
+button.edit-btn:hover { background: #333; }
+/* LOGIN: the button centred at a normal width. */
+.auth-card .login-btn { align-self: center; min-width: 160px; justify-content: center; text-align: center; }
+.team-search { width: 200px; }
+.merge-pick { align-items: center; gap: 10px; }
+/* No PRINT REPORTS right: printing the page (Ctrl+P) gives only a notice. */
+@media print {
+  body.print-off #root { display: none !important; }
+  body.print-off::before { content: "Printing is not allowed for your account."; display: block; padding: 40px; font: 16px sans-serif; }
+}
+
+/* Customer comment 12: every list follows the CONTRACT table's style. Column lines, capital
+   headers centred over the column, zebra rows, one-line rows and the header kept in view. */
+.table-wrap table:not(.contract-grid):not(.field-matrix):not(.grid-edit) th,
+.table-wrap table:not(.contract-grid):not(.field-matrix):not(.grid-edit) td { border-inline-end: 1px solid var(--border); }
+.table-wrap table:not(.contract-grid):not(.field-matrix):not(.grid-edit) thead th {
+  text-align: center; vertical-align: middle; color: var(--text); font-weight: 700;
+  border-bottom: 2px solid var(--border-strong); position: sticky; top: 0; z-index: 1;
+}
+.table-wrap table:not(.contract-grid):not(.field-matrix):not(.grid-edit) td { vertical-align: middle; padding-block: 6px; }
+.table-wrap table:not(.contract-grid):not(.field-matrix):not(.grid-edit) tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+}
+.table-wrap table:not(.contract-grid):not(.field-matrix):not(.grid-edit) tbody tr.clickable:hover td { background: var(--surface-2); }
+/* SELL-X logo on the login page (option A). */
+.auth-card .auth-logo { width: 200px; max-width: 70%; height: auto; align-self: center; color: var(--text); }
+.table-wrap table:not(.contract-grid):not(.field-matrix):not(.grid-edit) td { white-space: nowrap; }

@@ -178,6 +178,16 @@ export async function settingsRoutes(app: FastifyInstance) {
   app.post('/users', admin, (req) =>
     tx(req, async (db) => {
       const { password, ...body } = userCreate.parse(req.body);
+      // Customer comment 12: a new user can be created from an HR employee record; the two are linked
+      // and share the employee ID.
+      const { employee_id } = z.object({ employee_id: z.string().uuid().nullish() }).parse(req.body);
+      let employeeNo: string | undefined;
+      if (employee_id) {
+        const emp = await getRow<{ user_id: string | null; employee_no: string }>(db, 'employees', employee_id, 'Employee');
+        if (emp.user_id) throw badRequest('This employee already has a user');
+        const taken = await db.query('SELECT 1 FROM users WHERE employee_no = $1', [emp.employee_no]);
+        if (!taken.rowCount) employeeNo = emp.employee_no;
+      }
       if (body.role === 'owner' && req.user.role !== 'owner') throw forbidden('Only owners can add owners');
       await assertUnique(db, body);
       await assertManager(db, null, body.manager_id);
@@ -193,7 +203,9 @@ export async function settingsRoutes(app: FastifyInstance) {
         ...body,
         permission_overrides: body.permission_overrides ? JSON.stringify(body.permission_overrides) : undefined,
         password_hash: password ? await hashPassword(password) : undefined,
+        employee_no: employeeNo,
       });
+      if (employee_id) await db.query('UPDATE employees SET user_id = $1 WHERE id = $2 AND user_id IS NULL', [user.id, employee_id]);
       delete user.password_hash;
       return user;
     }),
@@ -325,10 +337,23 @@ export async function settingsRoutes(app: FastifyInstance) {
         'UPDATE users SET manager_id = (SELECT manager_id FROM users WHERE id = $1) WHERE id = $2 AND manager_id = $1',
         [sourceId, targetId],
       );
-      await db.query('DELETE FROM users WHERE id = $1', [sourceId]);
+      // The employee record follows, unless the kept user already has one.
+      await db.query(
+        'UPDATE employees SET user_id = $2 WHERE user_id = $1 AND NOT EXISTS (SELECT 1 FROM employees WHERE user_id = $2)',
+        [sourceId, targetId],
+      );
+      // Customer comment 12: the duplicate is deactivated, not deleted. Its email and initials are
+      // freed so the kept user can take them; the merge is recorded in the access log.
+      const { rows: [old] } = await db.query<{ email: string | null }>('SELECT email FROM users WHERE id = $1', [sourceId]);
+      await db.query('UPDATE users SET is_active = false, email = NULL, code = NULL, manager_id = NULL WHERE id = $1', [sourceId]);
       if (source.code) {
         await db.query('UPDATE users SET code = coalesce(code, $2) WHERE id = $1', [targetId, source.code]);
       }
+      await db.query(
+        `INSERT INTO access_log (tenant_id, user_id, action, detail)
+         VALUES (current_tenant_id(), $1, 'user.merge', $2)`,
+        [req.user.sub, JSON.stringify({ merged: sourceId, into: targetId, email: old?.email ?? null, code: source.code, moved })],
+      );
       const { rows } = await db.query('SELECT id, email, name, code, role, is_active FROM users WHERE id = $1', [targetId]);
       return { user: rows[0], moved };
     }),

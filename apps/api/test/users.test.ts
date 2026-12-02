@@ -34,7 +34,9 @@ describe('team users', () => {
     expect(merged.status).toBe(200);
     expect(merged.body.user).toMatchObject({ id: login1.id, code: 'JOU', email: 'joumana@x.com' });
     expect((await owner.get(`/bookings/${booking.id}`)).body.owner_id).toBe(login1.id);
-    expect((await owner.get('/users')).body.map((u: { name: string }) => u.name)).not.toContain('JOU');
+    // The duplicate is kept, deactivated, with its email and initials freed (customer comment 12).
+    const dup = (await owner.get('/users')).body.find((u: { id: string }) => u.id === imported.id);
+    expect(dup).toMatchObject({ is_active: false, email: null, code: null });
     expect((await login(app, 'joumana@x.com', 'password123', owner.slug)).statusCode).toBe(200);
   });
 

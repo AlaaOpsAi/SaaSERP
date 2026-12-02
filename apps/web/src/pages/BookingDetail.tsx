@@ -269,7 +269,7 @@ function ContractGroups({ b, onEdit }: { b: BookingDetail; onEdit: () => void })
           <a href="#group-followup">{t('Follow-up')}</a>
           <a href="#group-client">{t('Client')}</a>
         </nav>
-        {can('sell') && <button className="sm" onClick={onEdit}>{t('Edit')}</button>}
+        {can('sell') && <button className="sm edit-btn" onClick={onEdit}>{t('EDIT')}</button>}
       </div>
 
       <section id="group-contract" className="detail-group">
@@ -428,7 +428,7 @@ function Events({ b }: { b: BookingDetail }) {
                   <td className="num">{num(e.guaranteed_pax ?? e.expected_pax)}</td>
                   <td className="num">
                     {can('sell') && <>
-                      <button className="sm ghost" onClick={() => setEditing(e)}>{t("Edit")}</button>
+                      <button className="sm ghost edit-btn" onClick={() => setEditing(e)}>{t('EDIT')}</button>
                       <button className="sm ghost danger" onClick={() => confirm(t('Remove this event?')) && del.mutate(e.id)}>{t("Remove")}</button>
                     </>}
                   </td>

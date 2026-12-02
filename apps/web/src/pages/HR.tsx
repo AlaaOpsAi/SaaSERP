@@ -311,6 +311,7 @@ function KV({ items }: { items: [string, ReactNode][] }) {
 
 export function EmployeePage() {
   const { id } = useParams();
+  const printOk = useAuth().me?.rights.print ?? false;
   const navigate = useNavigate();
   const { data: e, error, isLoading } = useQuery({ queryKey: ['hr', 'employee', id], queryFn: () => api<Detail>(`/hr/employees/${id}`) });
   const [editing, setEditing] = useState(false);
@@ -337,8 +338,8 @@ export function EmployeePage() {
         </div>
         <div className="row">
           {full && a.own && !a.edit && <button onClick={() => setAsking(true)}>{t('Ask HR to update')}</button>}
-          {full && a.edit && <button onClick={() => setPrinting(true)}><Printer className="ico" aria-hidden /> {t('Print form')}</button>}
-          {a.edit && <button className="primary" onClick={() => setEditing(true)}>{t('Edit')}</button>}
+          {full && a.edit && printOk && <button onClick={() => setPrinting(true)}><Printer className="ico" aria-hidden /> {t('Print form')}</button>}
+          {a.edit && <button className="edit-btn" onClick={() => setEditing(true)}>{t('EDIT')}</button>}
         </div>
       </div>
 

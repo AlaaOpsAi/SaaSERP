@@ -226,7 +226,7 @@ function ServicesEditor({ b, canSell }: { b: BookingDetail; canSell: boolean }) 
     <section className="detail-group">
       <div className="spread">
         <h3>{t('Services & prices (printed in the contract)')}</h3>
-        {canSell && !pricesHidden && <button className="sm" onClick={() => setEditing(true)}>{t('Edit')}</button>}
+        {canSell && !pricesHidden && <button className="sm edit-btn" onClick={() => setEditing(true)}>{t('EDIT')}</button>}
       </div>
       {b.contract_lines.length === 0 ? <Empty>{t('No services yet.')}</Empty> : (
         <div className="table-wrap">
@@ -279,7 +279,7 @@ function AnnexEditor({ b, canSell }: { b: BookingDetail; canSell: boolean }) {
     <section className="detail-group">
       <div className="spread">
         <h3>{t('Annex details (e.g. Wedding Specifications)')}</h3>
-        {canSell && <button className="sm" onClick={() => setEditing(true)}>{t('Edit')}</button>}
+        {canSell && <button className="sm edit-btn" onClick={() => setEditing(true)}>{t('EDIT')}</button>}
       </div>
       <p className="small muted" style={{ margin: 0 }}>{t('Full details for the operations team. The client signs the annex, approving all details.')}</p>
       {b.annex_lines.length === 0 ? <Empty>{t('No annex details yet.')}</Empty> : (
