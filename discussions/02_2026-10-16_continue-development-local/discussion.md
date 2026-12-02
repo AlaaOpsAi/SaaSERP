@@ -713,6 +713,21 @@ Waiting for "build it".
 
 **Deployed to sell-x.co (2026-12-02):** commit `21726c5`. A backup was taken first (`saaserp-20261202-142213.dump` plus uploads); migration 019 was applied on start. Live check: 197 contracts, 121 with a full event date, all 121 split into Y / M / D with no mismatch; the site answers and serves the new form.
 
+**Follow-up request (2026-12-02):** the EVENT filter should work like the form: pick only a year, only a month or only a day, or a full date from the calendar. Today the filter's M stays locked until Y is picked, and D until M.
+
+**Plan:**
+- EVENT filter, top row: `MATCH [📅] [Y ▾] [M ▾] [D ▾]`, each optional and independent. M = 3 alone gives every March event in any year; D = 14 alone gives every 14th; the calendar fills all three.
+- A contract matches when every part picked is equal to its own part. A contract missing that part doesn't match (a year-only 2027 contract isn't in "March").
+- FROM / TO stays below for periods (e.g. 2026-03 to 2026-06), unchanged.
+- OK applies it, as with every filter; the filter chip reads e.g. "EVENT: M 3".
+- Only the EVENT column; the other date columns keep FROM / TO.
+
+**Built (2026-12-02, the user said "Build it"), not yet committed or deployed:**
+- Rollback point: tag `rollback/2026-12-02-before-event-match-filter` (pushed).
+- `components/DateRange.tsx`: `EventDateFilter` = a MATCH row (Y, M, D and calendar, none locked) above the FROM / TO rows.
+- `components/ContractGrid.tsx`: the range filter value can carry `match`; a contract passes when each picked part equals its own; the chip reads e.g. "EVENT Y | M | D: M 3".
+- Checked locally: M = 3 alone gave 7 of 97, the March 2026 events plus the 2027 contract with `2027 | 03 | —`.
+
 ## Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.

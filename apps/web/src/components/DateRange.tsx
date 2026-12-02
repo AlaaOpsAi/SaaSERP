@@ -71,3 +71,50 @@ export function YmdRange({ value, onChange }: { value: Range | undefined; onChan
     </div>
   );
 }
+
+/**
+ * The EVENT column's filter (user request 2026-12-02), like the contract form's event date:
+ *   MATCH [📅] [Y ▾] [M ▾] [D ▾]   each optional: M 3 alone = every March event, any year
+ *   FROM / TO                       a period, as on the other date columns
+ */
+export function EventDateFilter({ value, onChange }: { value: Range | undefined; onChange: (r: Range | undefined) => void }) {
+  const r = value ?? {};
+  const match = r.match ?? {};
+  const picker = useRef<HTMLInputElement>(null);
+  const year = new Date().getFullYear();
+  const done = (next: Range) => {
+    const m = next.match && (next.match.y || next.match.m || next.match.d) ? next.match : undefined;
+    onChange(next.min || next.max || m ? { ...next, match: m } : undefined);
+  };
+  const setPart = (k: 'y' | 'm' | 'd', v: string) => done({ ...r, match: { ...match, [k]: v ? Number(v) : undefined } });
+  const days = match.y && match.m ? lastDay(match.y, match.m) : 31;
+  return (
+    <div className="ymd-range">
+      <div className="ymd-row" role="group" aria-label={t('MATCH')}>
+        <span className="ymd-label">{t('MATCH')}</span>
+        <select value={match.y ?? ''} onChange={(e) => setPart('y', e.target.value)} aria-label={`${t('MATCH')} Y`}>
+          <option value="">Y</option>
+          {Array.from({ length: year + 6 - 2017 }, (_, i) => 2017 + i).map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <select value={match.m ?? ''} onChange={(e) => setPart('m', e.target.value)} aria-label={`${t('MATCH')} M`}>
+          <option value="">M</option>
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <select value={match.d ?? ''} onChange={(e) => setPart('d', e.target.value)} aria-label={`${t('MATCH')} D`}>
+          <option value="">D</option>
+          {Array.from({ length: days }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <button type="button" className="sm ghost ymd-cal" aria-label={t('Pick on a calendar')} onClick={() => picker.current?.showPicker?.()}>
+          <CalendarDays className="ico" aria-hidden />
+        </button>
+        <input ref={picker} type="date" className="ymd-picker" tabIndex={-1} aria-hidden
+          value={match.y && match.m && match.d ? `${match.y}-${pad(match.m)}-${pad(match.d)}` : ''}
+          onChange={(e) => {
+            const [y, m, d] = e.target.value ? e.target.value.split('-').map(Number) : [];
+            done({ ...r, match: { y, m, d } });
+          }} />
+      </div>
+      <YmdRange value={value} onChange={(range) => done({ ...(range ?? {}), match: r.match })} />
+    </div>
+  );
+}

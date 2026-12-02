@@ -1333,6 +1333,7 @@ const ar: Record<string, string> = {
   "Pick the full date": "اختر التاريخ كاملاً",
   "This day doesn't exist in that month.": "هذا اليوم غير موجود في ذلك الشهر.",
   "Day": "اليوم",
+  "MATCH": "مطابقة",
 };
 
 export default ar;

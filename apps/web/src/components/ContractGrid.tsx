@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import type { Booking, ContractField } from '../api';
 import { money, num } from '../format';
 import { t } from '../i18n';
-import { YmdRange } from './DateRange';
+import { EventDateFilter, YmdRange } from './DateRange';
 import { StatusBadge } from './ui';
 
 /**
@@ -154,11 +154,22 @@ export function compareKeys(c: GridColumn, a: string, b: string, aLabel: string,
   return aLabel.localeCompare(bLabel);
 }
 
-export type Range = { min?: string; max?: string; /** The Y | M | D cells as typed, for the date boxes. */ from?: string[]; to?: string[] };
+export type Range = {
+  min?: string; max?: string; /** The Y | M | D cells as typed, for the date boxes. */ from?: string[]; to?: string[];
+  /** EVENT filter (2026-12-02): Y, M and D each picked alone or together; every part picked must equal the contract's. */
+  match?: { y?: number; m?: number; d?: number };
+};
+const hasMatch = (r?: Range) => Boolean(r?.match && (r.match.y || r.match.m || r.match.d));
 
 const inList: FilterFn<Booking> = (row, id, picked: string[]) => picked.includes(String(row.getValue(id) ?? ''));
 inList.autoRemove = (v) => !Array.isArray(v) || v.length === 0;
 const inRange: FilterFn<Booking> = (row, id, r: Range) => {
+  if (hasMatch(r)) {
+    const b = row.original;
+    const { y, m, d } = r.match!;
+    if ((y && b.event_y !== y) || (m && b.event_m !== m) || (d && b.event_d !== d)) return false;
+    if (!r.min && !r.max) return true;
+  }
   const v = row.getValue<Value>(id);
   if (blank(v)) return false;
   // Numbers compare as numbers, dates as yyyy-mm-dd text. An event date known only to the year
@@ -170,7 +181,7 @@ const inRange: FilterFn<Booking> = (row, id, r: Range) => {
   const under = (x: string) => (typeof v === 'number' ? v <= Number(x) : first <= x);
   return (!r.min || over(r.min)) && (!r.max || under(r.max));
 };
-inRange.autoRemove = (v: Range | undefined) => !v || ((v.min ?? '') === '' && (v.max ?? '') === '');
+inRange.autoRemove = (v: Range | undefined) => !v || ((v.min ?? '') === '' && (v.max ?? '') === '' && !hasMatch(v));
 /** A list of dates (meetings, follow-ups): any of them in the range. */
 const anyInRange: FilterFn<Booking> = (row, id, r: Range) =>
   (row.getValue<string[]>(id) ?? []).some((d) => (!r.min || d >= r.min) && (!r.max || d <= r.max));
@@ -256,6 +267,12 @@ export function describeFilter(c: GridColumn, v: unknown): string {
     return `${c.label}: ${names.length > 3 ? t('{n} values', { n: names.length }) : names.join(', ')}`;
   }
   const r = v as Range;
+  if (hasMatch(r)) {
+    const { y, m, d } = r.match!;
+    const parts = [y && `Y ${y}`, m && `M ${m}`, d && `D ${d}`].filter(Boolean).join(' ');
+    const range = r.min || r.max ? ` · ${r.min ?? '…'} – ${r.max ?? '…'}` : '';
+    return `${c.label}: ${parts}${range}`;
+  }
   const f = (x?: string) => (x ? (c.kind === 'date' || c.kind === 'dates' ? x : showValue(c, Number(x))) : '');
   if (r.min && r.max) return `${c.label}: ${f(r.min)} – ${f(r.max)}`;
   return r.min ? `${c.label} ≥ ${f(r.min)}` : `${c.label} ≤ ${f(r.max)}`;
@@ -314,6 +331,7 @@ export function ColumnFilter({ column, onDefault }: { column: Column<Booking, un
           </div>
           {meta.kind === 'text'
             ? <ValueList column={column} meta={meta} search={search} setSearch={setSearch} picked={draft as string[] | undefined} onChange={setDraft} />
+            : isDate && meta.id === 'event_date' ? <EventDateFilter value={draft as Range | undefined} onChange={setDraft} />
             : isDate ? <YmdRange value={draft as Range | undefined} onChange={setDraft} />
               : <RangeFilter value={draft as Range | undefined} onChange={setDraft} />}
           {/* DEFAULT SETTINGS (customer comment 12): this column's filter and sort back to the company's standard view. */}
