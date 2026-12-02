@@ -2545,7 +2545,7 @@ Waiting for "build it".
 - EVENT DATE is now the first header line of the group, written once over its middle column (M), with Y / M / D as the second line. It passes under the fixed first column when scrolling.
 - All header labels are top-aligned and every ▾ is pinned to the bottom of its header (measured: all labels start at the same top, all ▾ end on the same line).
 - The totals line has no heading any more.
-- Checked locally; not yet committed or deployed.
+- Checked locally. Deployed to sell-x.co (2026-12-02): commit `b2d7cca`, after a backup (`saaserp-20261202-171324.dump` plus uploads).
 
 ### Local test setup used
 
