@@ -2485,11 +2485,13 @@ Waiting for "build it".
 - OK applies it, as with every filter; the filter chip reads e.g. "EVENT: M 3".
 - Only the EVENT column; the other date columns keep FROM / TO.
 
-**Built (2026-12-02, the user said "Build it"), not yet committed or deployed:**
+**Built (2026-12-02, the user said "Build it"):**
 - Rollback point: tag `rollback/2026-12-02-before-event-match-filter` (pushed).
 - `components/DateRange.tsx`: `EventDateFilter` = a MATCH row (Y, M, D and calendar, none locked) above the FROM / TO rows.
 - `components/ContractGrid.tsx`: the range filter value can carry `match`; a contract passes when each picked part equals its own; the chip reads e.g. "EVENT Y | M | D: M 3".
 - Checked locally: M = 3 alone gave 7 of 97, the March 2026 events plus the 2027 contract with `2027 | 03 | —`.
+
+**Deployed to sell-x.co (2026-12-02):** commit `a45738f`, after a backup (`saaserp-20261202-143914.dump` plus uploads). No database change. The app is up, the site answers, and the live contract-list file contains the MATCH filter.
 
 ### Local test setup used
 
