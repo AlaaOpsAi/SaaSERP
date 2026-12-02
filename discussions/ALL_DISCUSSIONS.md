@@ -2081,6 +2081,11 @@ Not building until the user confirms (standing instruction).
 - ▾ filters on the other lists;
 - the customer's review of the permission matrix.
 
+**Deployed (2026-12-02):**
+- `ebc6df2` is live on https://sell-x.co. A backup was taken first: `saaserp-20261202-122013.dump`.
+- Migration 018 was applied.
+- Checked: the login page shows the SELL-X logo, LOGIN, and the SELL-X tab title. GoalPace is unaffected.
+
 **Built (2026-10-24) after "build it":** see [docs/MODULES-AND-HR.md](../docs/MODULES-AND-HR.md).
 - **Modules:**
   - `tenants.modules` and module requests;
