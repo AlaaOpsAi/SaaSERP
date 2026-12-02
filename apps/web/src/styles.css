@@ -957,3 +957,7 @@ button.edit-btn:hover { background: #333; }
 }
 /* The totals sit in the middle of their row, with a little room above the column names. */
 .grid-wrap .contract-grid thead .totals-row th { height: 28px; vertical-align: middle; padding-block: 3px; }
+/* (3) The empty room above the totals is split evenly above and below the figures: the card adds
+   no padding over the table, and the totals row itself holds the room, figures in its middle. */
+.main:has(.grid-wrap) .card.flush:has(> .grid-wrap) { padding-top: 0; }
+.grid-wrap .contract-grid thead .totals-row th { height: 34px; padding-block: 0 2px; line-height: 1; vertical-align: middle; }
