@@ -961,3 +961,13 @@ button.edit-btn:hover { background: #333; }
    no padding over the table, and the totals row itself holds the room, figures in its middle. */
 .main:has(.grid-wrap) .card.flush:has(> .grid-wrap) { padding-top: 0; }
 .grid-wrap .contract-grid thead .totals-row th { height: 34px; padding-block: 0 2px; line-height: 1; vertical-align: middle; }
+/* (4) The fixed first column's line is the same thin 1 px line as every other column
+   (no thick line, no shadow); and the table starts at the window's left edge like its right. */
+.grid-wrap .contract-grid thead th:first-child,
+.grid-wrap .contract-grid tbody td:first-child,
+.grid-wrap .contract-grid tfoot td:first-child,
+.grid-wrap .contract-grid thead .totals-row th:first-child { box-shadow: inset -1px 0 0 var(--border); }
+.main:has(.grid-wrap) .card.flush:has(> .grid-wrap) {
+  margin-inline-start: -12px; padding-inline-start: 0; border-inline-start: none;
+  border-start-start-radius: 0; border-end-start-radius: 0;
+}
