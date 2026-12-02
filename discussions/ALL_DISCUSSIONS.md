@@ -2532,12 +2532,14 @@ Waiting for "build it".
 - The three are in the standard view where EVENT is now. Saved views that had the old EVENT column get the three instead (its filter is dropped).
 - The Excel export already has EVENT Y / M / D. The separate report columns "Y" and "Y | M" (enquiry date when there's no event date) stay as they are.
 
-**Built (2026-12-02), not yet committed or deployed:**
+**Built (2026-12-02):**
 - Rollback point: tag `rollback/2026-12-02-before-event-ymd-columns` (pushed).
 - `components/ContractGrid.tsx`: columns `event_y`, `event_m`, `event_d` (labels EVENT Y / M / D, headers Y / M / D, group EVENT DATE), tick-list filters in number order; Y also has FROM / TO (filter value `{ list, range }`) and sorts by the whole date.
 - `pages/Bookings.tsx`: the EVENT DATE heading spans the group in the totals line; saved views with the old `event_date` column get the three columns in its place (sort moved to Y, old filter dropped); `?sort=event_date` links sort by Y.
 - `components/DateRange.tsx`: the MATCH filter from earlier today is removed.
 - Checked locally: M = 3 → 7 of 97 (incl. the 2027 contract with no day), chip "EVENT M: 3"; Y ▾ lists 2025 (25), 2026 (70), 2027 (2) and FROM 2026-11 TO 2027 → 14 of 97; sorting by Y goes year, month, day.
+
+**Deployed to sell-x.co (2026-12-02):** commit `5278fe2`, after a backup (`saaserp-20261202-161845.dump` plus uploads). No database change; the app is up and the live contract-list file contains the new columns.
 
 ### Local test setup used
 
