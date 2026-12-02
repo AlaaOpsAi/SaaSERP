@@ -711,6 +711,8 @@ Waiting for "build it".
 - Checked locally: year only → saved, shown `2027 | — | —`; calendar → 2027 / 3 / 14 filled at once; day cleared → list shows `2027 | 03 | —`. A local test contract "Year-only test" (D2027001) was left in the demo data.
 - Not changed: the mobile app still sends a full date (it is split into Y / M / D); its lists show nothing for a partial date.
 
+**Deployed to sell-x.co (2026-12-02):** commit `21726c5`. A backup was taken first (`saaserp-20261202-142213.dump` plus uploads); migration 019 was applied on start. Live check: 197 contracts, 121 with a full event date, all 121 split into Y / M / D with no mismatch; the site answers and serves the new form.
+
 ## Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.
