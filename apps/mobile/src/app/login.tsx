@@ -93,7 +93,7 @@ export default function Login() {
           </Card>
           <Card style={{ gap: 8 }}>
             <Field label={t("Server address")} value={server} onChangeText={setServerText} autoCapitalize="none" autoCorrect={false}
-              keyboardType="url" placeholder="https://app.opsaibridge.eu" />
+              keyboardType="url" placeholder="https://sell-x.co" />
             <T small muted>{t("Where SaaSERP runs. Normally leave this as it is. To test against SaaSERP on your Mac, use the Mac's Wi-Fi address, e.g. http://192.168.1.20:4000, with the phone on the same Wi-Fi.")}</T>
           </Card>
         </ScrollView>

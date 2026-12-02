@@ -1,6 +1,6 @@
 # SaaSERP — all discussions
 
-_Built 2026-11-23 by `npm run discussions` from the discussion folders. Don't edit this file by hand: edit the folder's `discussion.md` and run the script again._
+_Built 2026-12-02 by `npm run discussions` from the discussion folders. Don't edit this file by hand: edit the folder's `discussion.md` and run the script again._
 
 ## Index
 
@@ -2333,6 +2333,53 @@ Not building until confirmed; a rollback point will be taken first.
   - Drag to move; zoom with the slider or the mouse wheel; Fit / Fill / Centre buttons.
   - **Save logo** keeps only what is inside the frame, as a 480 × 156 PNG, so it stays sharp. The original file isn't kept, and SVG files become PNG.
   - Rollback point: `rollback/2026-11-23-before-logo-crop`.
+
+### Moving to a new VPS (2026-11-27)
+
+The user wants to leave the current VPS for a cheaper one. Both are Hostinger KVM 2.
+- **Hostinger backups can't be used:** a Hostinger backup or snapshot only restores onto the same VPS, so the app's own backups are used instead: the database dump, the uploads archive and `.env`.
+- **Practice run first:** the new server is tested at `new.opsaibridge.eu` with real data before the switch.
+- **The switch:** stop the old app, take a final backup, restore it on the new server, then point the `app` A record at the new IP.
+- **Way back:** a snapshot of the old VPS is taken just before the switch.
+- **The user terminates the old VPS** after a few days.
+- Step-by-step commands: `outputs/vps-migration-runbook.md`.
+- **SSH access (2026-11-27):**
+  - The user gave SSH access to both servers through a key made for the move: `~/.ssh/saaserp_migration`.
+  - Old server: 179.198.221.35. New server: 2.25.15.157, a KVM 2 running Ubuntu 26.04.
+- **GoalPace moves too:** the old server also hosts GoalPace (`trackerapp.opsaibridge.eu`), and the user chose to move both apps.
+- **New server prepared (2026-11-27):**
+  - Both apps copied, the firewall set up, and both databases restored. Their counts match the old server.
+  - SaaSERP runs without Caddy until the switch.
+  - Tested through an SSH tunnel.
+- **Not done yet:** the switch itself (final backups, DNS for `app` and `trackerapp`, and GoalPace's deploy secret). The old server is untouched and still live.
+- **First switch attempt (2026-11-27):** the DNS change didn't take effect at Hostinger, so both apps were restarted on the old server, which is live again. The new server is kept ready. Next time, the final backup is copied first and the DNS change saved after it.
+- **Switch completed (2026-11-27):**
+  - The user turned the old VPS off, and the DNS was changed through the Hostinger connector: `app` and `trackerapp` → 2.25.15.157.
+  - Both sites are live on the new server with valid https.
+  - Data is as of 17:11. Anything entered on the old server after about 17:40 is still on its disk.
+  - Left to do: GoalPace's GitHub deploy secret (new IP), and removing the migration key after a few days.
+
+### New address: sell-x.co (2026-12-02)
+
+The user bought `sell-x.co` at **Namecheap** and chose it as the app's main address, instead of `app.sell-x.co`.
+
+**DNS:** the user added two A records at Namecheap, `@` and `www`, both → 2.25.15.157. The Hostinger connector can't manage this domain.
+
+**On the server, over SSH:**
+- `.env` now has `DOMAIN=sell-x.co`. The app's allowed origin follows it. The previous file is kept as `.env.before-sellx`.
+- A new `deploy/sites/redirects.caddy` makes `app.opsaibridge.eu` and `www.sell-x.co` forward permanently to `https://sell-x.co`, keeping the path, so old links still work.
+- The app and Caddy were recreated. Let's Encrypt issued the certificates for `sell-x.co` and `www.sell-x.co` straight away.
+
+**Checked:**
+- https://sell-x.co answers with a valid certificate, and its sign-in API works.
+- Both redirects work.
+- GoalPace (`trackerapp.opsaibridge.eu`) is unaffected.
+
+**Mobile app:** the default server is now `https://sell-x.co` in `apps/mobile/app.json`, and in the placeholder in `login.tsx`. This takes effect in the next mobile build. Older builds keep working through the redirect.
+
+**Users:** everyone signs in once on the new address.
+
+**To go back:** restore `.env.before-sellx`, delete `deploy/sites/redirects.caddy`, then run `dc up -d app caddy`.
 
 ### Local test setup used
 
