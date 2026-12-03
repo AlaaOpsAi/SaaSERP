@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import type { Booking } from '../api';
+import type { Booking, Status } from '../api';
 import { useHidden } from '../auth';
 import { useBusinessUnits, useLookups, useUsers, useVenues } from '../hooks';
-import { today } from '../format';
-import { Field, FieldGroup, LookupSelect, useDirty, useForm } from './ui';
+import { statusLabel, today, TRANSITIONS } from '../format';
+import { Field, LookupSelect, useDirty, useForm } from './ui';
 import { EventDateInput, impossibleDay } from './EventDateInput';
 import { t } from '../i18n';
 
@@ -13,7 +13,18 @@ export interface ClientValues {
   social_handle?: string | null; nationality?: string | null; address?: string | null;
 }
 
-export type BookingFormValues = Partial<Booking> & { contact?: ClientValues };
+export type BookingFormValues = Partial<Booking> & {
+  contact?: ClientValues;
+  /** STATUS chosen in the form: the reason (LOS / CXL) and the LOS "specify" text go with it. */
+  status_reason?: string | null; status_note?: string | null;
+};
+
+/** One line of GROUP 1 / GROUP 2: the title on the left, the field on the right (customer comment 2026-12-04). */
+function Line({ label, children, group }: { label: string; children: React.ReactNode; group?: boolean }) {
+  return group
+    ? <div className="form-line" role="group" aria-label={label}><span className="form-line-label">{label}</span><div>{children}</div></div>
+    : <label className="form-line"><span className="form-line-label">{label}</span>{children}</label>;
+}
 
 /** The client fields of a booking, ready to edit. Older clients have one name only: it goes in "first name". */
 export function clientOf(b: Partial<Booking>): ClientValues {
@@ -53,49 +64,95 @@ export function BookingForm({ initial, isNew, onSubmit, id, onDirty }: {
     value: client[k] ?? '',
     onChange: (e: { target: { value: string } }) => set('contact')({ ...client, [k]: e.target.value || null }),
   });
+  // STATUS (answer 2): new contracts start as ENQ; later, the current status and the moves allowed from it.
+  const current = (initial?.status ?? 'ENQ') as Status;
+  const statusChoices: Status[] = isNew ? ['ENQ'] : [current, ...TRANSITIONS[current]];
   const spaces = useMemo(() => venues?.find((v) => v.id === form.venue_id)?.spaces ?? [], [venues, form.venue_id]);
 
   return (
     <form id={id} className="stack" onSubmit={(e) => { e.preventDefault(); onSubmit(form); }}>
+      {/* Customer comment 2026-12-04: GROUP 1 and GROUP 2, each one column of lines, titles as the customer wrote them. */}
       <section className="form-group">
         <h3>{t('Contract & payment details')}</h3>
+        <div className="form-pair">
+          <div className="form-lines">
+            {!hidden('business_unit') && (
+              <Line label={t('COMPANY')}>
+                {isNew ? (
+                  <select {...bind('business_unit_id')}>
+                    <option value="">{units?.length === 1 ? `${units[0].code} · ${units[0].name}` : t('Default')}</option>
+                    {(units?.length ?? 0) > 1 && units!.map((u) => <option key={u.id} value={u.id}>{u.code} · {u.name}</option>)}
+                  </select>
+                ) : (
+                  // The contract number comes from the company, so it stays as it is once the contract exists.
+                  <input readOnly value={[initial?.business_unit_code, initial?.business_unit_name].filter(Boolean).join(' · ')}
+                    title={t('The contract number comes from the company, so it cannot be changed.')} />
+                )}
+              </Line>
+            )}
+            {!hidden('branch') && <Line label={t('BRANCH')}><LookupSelect options={lookups?.branch} value={form.branch} onChange={set('branch')} /></Line>}
+            <Line label={t('STATUS')}>
+              <select value={form.status ?? 'ENQ'} disabled={isNew}
+                onChange={(e) => { set('status')(e.target.value as Status); set('status_reason')(null); set('status_note')(null); }}>
+                {statusChoices.map((st) => <option key={st} value={st}>{st} · {statusLabel(st)}</option>)}
+              </select>
+            </Line>
+            {form.status === 'LOS' && form.status !== initial?.status && (
+              <>
+                <Line label={t('Lost reason')}>
+                  <LookupSelect options={lookups?.lost_reason} value={form.status_reason ?? null} onChange={set('status_reason')} placeholder={t('Choose a reason…')} />
+                </Line>
+                <Line label={t('Specify (optional)')}><input value={form.status_note ?? ''} onChange={(e) => set('status_note')(e.target.value || null)} /></Line>
+              </>
+            )}
+            {form.status === 'CXL' && form.status !== initial?.status && (
+              <Line label={t('Cancellation reason')}><input required value={form.status_reason ?? ''} onChange={(e) => set('status_reason')(e.target.value || null)} /></Line>
+            )}
+            <Line label={t('EVENT DATE | DEADLINE')} group>
+              <EventDateInput label={t('EVENT DATE | DEADLINE')} value={{ event_y: form.event_y, event_m: form.event_m, event_d: form.event_d }}
+                onChange={(v) => { set('event_y')(v.event_y ?? null); set('event_m')(v.event_m ?? null); set('event_d')(v.event_d ?? null); }} />
+              {impossibleDay({ event_y: form.event_y, event_m: form.event_m, event_d: form.event_d }) && (
+                <span className="small" style={{ color: 'var(--danger)' }}>{t("This day doesn't exist in that month.")}</span>
+              )}
+            </Line>
+            <Line label={t('HOTEL | LOCATION')}>
+              <select value={form.venue_id ?? ''} onChange={(e) => { set('venue_id')(e.target.value || null); set('function_space_id')(null); }}>
+                <option value="">—</option>
+                {venues?.filter((v) => v.is_active || v.id === form.venue_id).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>
+            </Line>
+            <Line label={t('HALL | AREA')}>
+              {spaces.length > 0 ? (
+                <select {...bind('function_space_id')}>
+                  <option value="">—</option>
+                  {spaces.map((sp) => <option key={sp.id} value={sp.id}>{sp.name}{sp.capacity ? ` (${sp.capacity})` : ''}</option>)}
+                </select>
+              ) : <input {...bind('hall_text')} />}
+            </Line>
+          </div>
+          <div className="form-lines">
+            {!hidden('pax') && <Line label={t('PAX | UNITS')}><input {...bindNum('pax')} min={0} step={1} /></Line>}
+            {!hidden('rate') && <Line label={t('RATE PP | PU')}><input {...bindNum('rate')} /></Line>}
+            {!hidden('rate') && <Line label={t('TERM | DAYS | RN')}><input {...bindNum('term_days')} min={0} step={1} /></Line>}
+            {!hidden('contract_value') && <Line label={t('TOTAL CONTRACT VALUE')}><input {...bindNum('contract_value')} /></Line>}
+            {!hidden('credit_facility') && (
+              <Line label={t('CREDIT FACILITY')}>
+                <span className="check"><input type="checkbox" checked={Boolean(form.credit_facility)} onChange={(e) => set('credit_facility')(e.target.checked)}
+                  aria-label={t('CREDIT FACILITY')} /> {t('CF cost applies')}</span>
+              </Line>
+            )}
+          </div>
+        </div>
+        {!isNew && !hidden('money_received') && (
+          <p className="small muted" style={{ margin: 0 }}>{t('Record the money received (down payment) on the contract page.')}</p>
+        )}
+      </section>
+
+      {/* Fields not yet placed by the customer (answer 5, 2026-12-04): kept together until they decide. */}
+      <section className="form-group">
+        <h3>{t('OTHER DETAILS')}</h3>
         <div className="form-grid">
           <Field label={t('Contract name')} className="span-2"><input required {...bind('name')} placeholder={t('e.g. Latifa wedding')} /></Field>
-          {isNew && !hidden('business_unit') && (units?.length ?? 0) > 1 && (
-            <Field label={t('Company')}>
-              <select {...bind('business_unit_id')}>
-                <option value="">{t('Default')}</option>
-                {units!.map((u) => <option key={u.id} value={u.id}>{u.code} · {u.name}</option>)}
-              </select>
-            </Field>
-          )}
-          {!hidden('branch') && <Field label={t('Branch')}><LookupSelect options={lookups?.branch} value={form.branch} onChange={set('branch')} /></Field>}
-          <FieldGroup label={t('Event date (Y | M | D)')}>
-            <EventDateInput label={t('Event date')} value={{ event_y: form.event_y, event_m: form.event_m, event_d: form.event_d }}
-              onChange={(v) => { set('event_y')(v.event_y ?? null); set('event_m')(v.event_m ?? null); set('event_d')(v.event_d ?? null); }} />
-            {impossibleDay({ event_y: form.event_y, event_m: form.event_m, event_d: form.event_d }) && (
-              <span className="small" style={{ color: "var(--danger)" }}>{t("This day doesn't exist in that month.")}</span>
-            )}
-          </FieldGroup>
-          <Field label={t('Hotel / location')}>
-            <select value={form.venue_id ?? ''} onChange={(e) => { set('venue_id')(e.target.value || null); set('function_space_id')(null); }}>
-              <option value="">—</option>
-              {venues?.filter((v) => v.is_active || v.id === form.venue_id).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-          </Field>
-          {spaces.length > 0 ? (
-            <Field label={t('Hall / area')}>
-              <select {...bind('function_space_id')}>
-                <option value="">—</option>
-                {spaces.map((s) => <option key={s.id} value={s.id}>{s.name}{s.capacity ? ` (${s.capacity})` : ''}</option>)}
-              </select>
-            </Field>
-          ) : (
-            <Field label={t('Hall / area')}><input {...bind('hall_text')} /></Field>
-          )}
-          {!hidden('pax') && <Field label={t('Pax / units')}><input {...bindNum('pax')} min={0} step={1} /></Field>}
-          {!hidden('rate') && <Field label={t('Rate per pax / unit')}><input {...bindNum('rate')} /></Field>}
-          {!hidden('rate') && <Field label={t('Term days / room nights')}><input {...bindNum('term_days')} min={0} step={1} /></Field>}
           {!hidden('event_type') && <Field label={t('Event type')}><LookupSelect options={lookups?.event_type} value={form.event_type} onChange={set('event_type')} /></Field>}
           {!hidden('design') && <Field label={t('Design')}><LookupSelect options={lookups?.design} value={form.design} onChange={set('design')} /></Field>}
           {!hidden('source') && <Field label={t('Source')}><LookupSelect options={lookups?.source} value={form.source} onChange={set('source')} /></Field>}
@@ -106,13 +163,6 @@ export function BookingForm({ initial, isNew, onSubmit, id, onDirty }: {
                 {users?.filter((u) => u.in_my_team || u.id === form.owner_id).map((u) => <option key={u.id} value={u.id}>{u.name}{u.code ? ` (${u.code})` : ''}</option>)}
               </select>
             </Field>
-          )}
-          {!hidden('contract_value') && <Field label={t('Total contract value')}><input {...bindNum('contract_value')} /></Field>}
-          {!hidden('credit_facility') && (
-            <label className="check" style={{ alignSelf: 'end', paddingBottom: 8 }}>
-              <input type="checkbox" checked={Boolean(form.credit_facility)} onChange={(e) => set('credit_facility')(e.target.checked)} />
-              {t('Credit facility (CF cost applies)')}
-            </label>
           )}
           {!hidden('finance') && (
             <>
@@ -129,9 +179,6 @@ export function BookingForm({ initial, isNew, onSubmit, id, onDirty }: {
             </>
           )}
         </div>
-        {!isNew && !hidden('money_received') && (
-          <p className="small muted" style={{ margin: 0 }}>{t('Record the money received (down payment) on the contract page.')}</p>
-        )}
       </section>
 
       <section className="form-group">

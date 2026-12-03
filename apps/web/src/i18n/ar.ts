@@ -1334,6 +1334,21 @@ const ar: Record<string, string> = {
   "This day doesn't exist in that month.": "هذا اليوم غير موجود في ذلك الشهر.",
   "Day": "اليوم",
   "MATCH": "مطابقة",
+  "COMPANY": "الشركة",
+  "BRANCH": "الفرع",
+  "STATUS": "الحالة",
+  "EVENT DATE | DEADLINE": "تاريخ المناسبة | الموعد النهائي",
+  "HOTEL | LOCATION": "الفندق | الموقع",
+  "HALL | AREA": "القاعة | المساحة",
+  "PAX | UNITS": "الأشخاص | الوحدات",
+  "RATE PP | PU": "السعر للشخص | للوحدة",
+  "TERM | DAYS | RN": "المدة | الأيام | الليالي",
+  "TOTAL CONTRACT VALUE": "إجمالي قيمة العقد",
+  "CREDIT FACILITY": "تسهيل ائتماني",
+  "OTHER DETAILS": "تفاصيل أخرى",
+  "CF cost applies": "تطبق تكلفة التسهيل",
+  "The contract number comes from the company, so it cannot be changed.": "رقم العقد مأخوذ من الشركة، لذا لا يمكن تغييرها.",
+  "A lost reason is required": "سبب الخسارة مطلوب",
 };
 
 export default ar;

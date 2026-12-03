@@ -372,19 +372,33 @@ function DownPayment({ b }: { b: BookingDetail }) {
 }
 
 function EditBooking({ b, onClose }: { b: BookingDetail; onClose: () => void }) {
-  const save = useSave(async (v: { booking: object; client?: ReturnType<typeof clientPayload> }) => {
+  const save = useSave(async (v: {
+    booking: object; client?: ReturnType<typeof clientPayload>;
+    status?: { status: Status; reason?: string | null; note?: string | null };
+  }) => {
     // The client is its own record (CRM): update it, or create it when the contract has none yet.
     let contactId = b.contact_id;
     if (v.client && contactId) await api(`/contacts/${contactId}`, { method: 'PATCH', body: v.client });
     else if (v.client) contactId = (await api<{ id: string }>('/contacts', { body: v.client })).id;
-    return api(`/bookings/${b.id}`, { method: 'PATCH', body: { ...v.booking, ...(contactId !== b.contact_id ? { contact_id: contactId } : {}) } });
-  }, [['booking', b.id], ['bookings'], ['contacts']]);
+    const saved = await api(`/bookings/${b.id}`, { method: 'PATCH', body: { ...v.booking, ...(contactId !== b.contact_id ? { contact_id: contactId } : {}) } });
+    // STATUS from the form's drop-down (customer comment 2026-12-04): after the fields, with the same
+    // rules as the contract page's buttons (e.g. DEF needs the signed copy). If it is refused, the
+    // fields are already saved and the message shows in the form.
+    if (v.status) {
+      return api(`/bookings/${b.id}/status`, {
+        body: { status: v.status.status, reason: v.status.reason || undefined, note: v.status.status === 'LOS' && v.status.note ? v.status.note : undefined },
+      });
+    }
+    return saved;
+  }, [['booking', b.id], ['bookings'], ['contacts'], ['dashboard'], ['diary']]);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const navigate = useNavigate();
   const { can } = useAccess(b);
   const [dirty, setDirty] = useState(false);
   return (
     <Modal
       title={t('Edit {no}', { no: b.booking_no })}
+      wide
       onClose={onClose}
       dirty={dirty}
       footer={<FormActions formId="edit-booking" saving={save.isPending} onCancel={confirmDiscard(dirty, onClose)}
@@ -392,11 +406,19 @@ function EditBooking({ b, onClose }: { b: BookingDetail; onClose: () => void }) 
           onDone={() => navigate('/bookings')} />} />}
     >
       <ErrorNote error={save.error} />
+      <ErrorNote error={statusError ? new Error(statusError) : null} />
       <BookingForm id="edit-booking" initial={b} onDirty={setDirty} onSubmit={(v) => {
         const { status: _s, business_unit_id: _bu, ...rest } = bookingPayload(v);
         const changed = JSON.stringify(v.contact) !== JSON.stringify(clientOf(b));
-        save.mutate({ booking: { ...rest, followup_notes: v.followup_notes }, client: changed && hasClient(v.contact) ? clientPayload(v.contact) : undefined },
-          { onSuccess: onClose });
+        const newStatus = v.status && v.status !== b.status ? v.status : undefined;
+        save.reset();
+        if (newStatus === 'LOS' && !v.status_reason) { setStatusError(t('A lost reason is required')); return; }
+        setStatusError(null);
+        save.mutate({
+          booking: { ...rest, followup_notes: v.followup_notes },
+          client: changed && hasClient(v.contact) ? clientPayload(v.contact) : undefined,
+          status: newStatus ? { status: newStatus, reason: v.status_reason, note: v.status_note } : undefined,
+        }, { onSuccess: onClose });
       }} />
     </Modal>
   );

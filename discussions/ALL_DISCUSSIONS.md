@@ -1,6 +1,6 @@
 # SaaSERP — all discussions
 
-_Built 2026-12-02 by `npm run discussions` from the discussion folders. Don't edit this file by hand: edit the folder's `discussion.md` and run the script again._
+_Built 2026-12-03 by `npm run discussions` from the discussion folders. Don't edit this file by hand: edit the folder's `discussion.md` and run the script again._
 
 ## Index
 
@@ -2548,6 +2548,18 @@ Waiting for "build it".
 - Checked locally. Deployed to sell-x.co (2026-12-02): commit `b2d7cca`, after a backup (`saaserp-20261202-171324.dump` plus uploads).
 
 **Follow-up (2026-12-02):** the column headers should have the same dark background as the CONTRACTS / NEW CONTRACT bar. They now use the page background (`--bg`, #0d0d0d in dark; the light theme's page colour in light) instead of the lighter grey (#232322). Deployed to sell-x.co (2026-12-02): commit `7f95b35`, after a backup (`saaserp-20261202-171731.dump` plus uploads).
+
+### Customer comment (2026-12-04): contract form in two groups, reviewed
+
+**Request:** NEW CONTRACT and edit contract start with two single-column groups of 6 lines. GROUP 1: COMPANY, BRANCH, STATUS, EVENT DATE | DEADLINE (Y | M | D), HOTEL | LOCATION, HALL | AREA. GROUP 2: PAX | UNITS, RATE PP | PU, TERM | DAYS | RN, TOTAL CONTRACT VALUE, PAYMENT RECEIVED with a category (Deposit, 2nd Pay, 3rd Pay, 4th Pay, Last Pay, Full), CREDIT FACILITY.
+
+**Status:** most fields exist and only move. Missing or partial: COMPANY (new contracts only), STATUS (not in the form), DEADLINE (unclear), PAYMENT RECEIVED in the form, with its categories.
+
+Review, recommended layout, recommendations and 5 questions: `outputs/contract-form-groups-2026-12-04.md`.
+
+**Answers (2026-12-04):** 1 COMPANY read-only on edit (OK); 2 STATUS a drop-down; 3 DEADLINE is the event date; 4 ignore payment for now; 5 other fields in a new group for now. Field titles exactly as received, in capitals. Plan in the same file.
+
+**Built locally (2026-12-04), not yet committed or deployed:** GROUP 1 / GROUP 2 as title | field lines in a wide window; COMPANY read-only on edit; STATUS drop-down (ENQ only when new; allowed moves on edit, with reasons for LOS / CXL; server rules apply); OTHER DETAILS group for the rest; no payment field. Rollback point `rollback/2026-12-04-before-contract-form-groups`. Details and checks in `outputs/contract-form-groups-2026-12-04.md`.
 
 ### Local test setup used
 

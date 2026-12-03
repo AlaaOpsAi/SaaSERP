@@ -988,3 +988,17 @@ button.edit-btn:hover { background: #333; }
 /* (7) Column headers on the page's own background, like the CONTRACTS title and NEW CONTRACT bar. */
 .grid-wrap .contract-grid thead .names-row th,
 .grid-wrap .contract-grid thead .names-row th:first-child { background: var(--bg); }
+
+/* ---- Customer comment 2026-12-04: contract form GROUP 1 | GROUP 2 ---- */
+/* Two columns side by side; in each, one line per field: the title on the left, the field on the right. */
+.form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; align-items: start; }
+.form-lines { display: flex; flex-direction: column; gap: 8px; }
+.form-line { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 10px; margin: 0; }
+.form-line-label { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-2); }
+.form-line > div, .form-line > select, .form-line > input { min-width: 0; width: 100%; }
+.form-line .check { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; }
+@media (max-width: 760px) {
+  .form-pair { grid-template-columns: 1fr; }
+  /* On a phone the title sits above its field, so the field (e.g. Y | M | D) gets the full width. */
+  .form-line { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
