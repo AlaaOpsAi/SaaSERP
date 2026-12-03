@@ -1,6 +1,6 @@
 # Customer comment (2026-12-04): NEW CONTRACT / EDIT form in two groups
 
-Date: 2026-12-04 · Status: **built locally (2026-12-04), not yet deployed; rollback point `rollback/2026-12-04-before-contract-form-groups`**
+Date: 2026-12-04 · Status: **live on sell-x.co (commit `dd80499`); rollback point `rollback/2026-12-04-before-contract-form-groups`**
 
 ## What the customer asked
 
@@ -136,3 +136,5 @@ Also: field titles exactly as the customer wrote them, in capitals.
 - DEF was refused with the message.
 - LOS without a reason was blocked; with a reason, it was saved and the contract shows Lost. It was then put back to Enquiry.
 - At 375 px wide: no sideways scrolling, and Y / M / D are readable.
+
+**Deployed to sell-x.co:** commit `dd80499`, after a backup (`saaserp-20261203-212009.dump` plus uploads; the server clock is UTC). No database change. The app is up and the live build contains the new form.

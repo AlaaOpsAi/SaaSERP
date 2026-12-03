@@ -2559,7 +2559,7 @@ Review, recommended layout, recommendations and 5 questions: `outputs/contract-f
 
 **Answers (2026-12-04):** 1 COMPANY read-only on edit (OK); 2 STATUS a drop-down; 3 DEADLINE is the event date; 4 ignore payment for now; 5 other fields in a new group for now. Field titles exactly as received, in capitals. Plan in the same file.
 
-**Built locally (2026-12-04), not yet committed or deployed:** GROUP 1 / GROUP 2 as title | field lines in a wide window; COMPANY read-only on edit; STATUS drop-down (ENQ only when new; allowed moves on edit, with reasons for LOS / CXL; server rules apply); OTHER DETAILS group for the rest; no payment field. Rollback point `rollback/2026-12-04-before-contract-form-groups`. Details and checks in `outputs/contract-form-groups-2026-12-04.md`.
+**Built and deployed to sell-x.co (2026-12-04, commit `dd80499`, backup `saaserp-20261203-212009.dump` first):** GROUP 1 / GROUP 2 as title | field lines in a wide window; COMPANY read-only on edit; STATUS drop-down (ENQ only when new; allowed moves on edit, with reasons for LOS / CXL; server rules apply); OTHER DETAILS group for the rest; no payment field. Rollback point `rollback/2026-12-04-before-contract-form-groups`. Details and checks in `outputs/contract-form-groups-2026-12-04.md`.
 
 ### Local test setup used
 
