@@ -2566,6 +2566,49 @@ Review, recommended layout, recommendations and 5 questions: `outputs/contract-f
 - **Contract form:** titles on top of each field, and every field title in capitals.
 - **Totals row:** exactly as tall as the search box, on any screen, font or spacing setting. It is measured from the search box (`--bar-h`), not fixed at 34 px. Tested with the search box at 29.75, 33.75 and 47.75 px; the totals row matched each time.
 
+#### Customer comment (2026-12-04, after testing): NEW CONTRACT form in four groups
+
+The customer sent new groups:
+- **GROUP 1 · CONTRACT DETAILS:** now also has PAX, RATE and TERM; EVENT DATE | DELIVERY DT.
+- **GROUP 2 · PAYMENT DETAILS:** payment deadline, payments with type, method and bank, credit facility and fee, outstanding, aging, TEAM COMM 1 / 2 and SHARE 1 / 2.
+- **GROUP 3 · CLIENT DETAILS:** name, phone with country code and mobile, CATEGORY (Badu, Hathar, Corporate), country and nationality, SERIAL #, Instagram, email, address, source, AM.
+- **GROUP 4 · ACTIVITY:** enquiry date, log activity date, TODO, lost reason.
+
+**Layout:** groups 1–3 side by side, group 4 below.
+
+The review, recommended layout and 12 questions are in `outputs/contract-form-4-groups-2026-12-04.md`. **Waiting for answers; nothing built.**
+
+**Answers 1–7 (2026-12-04):**
+- DELIVERY DT is the event date.
+- PAYMENT DEADLINE yes, with an overdue flag.
+- Payment types: Deposit, Instalment, Full.
+- Credit facility Yes / No, with the fee shown.
+- Deadline = delivery date − 4 days, or + 25 days with credit facility.
+- Commission and share as a % or an amount.
+- Two phone numbers, each with its own country code.
+
+The plan so far, and the open questions 8–14, are in the same file. **Not built.**
+
+**Answers 8–14 (2026-12-04):**
+- CATEGORY is a pick-list for now; later it moves into the CRM segment.
+- SERIAL # is renamed ALIAS (free text).
+- LOG ACTIVITY + TODO is a planned follow-up.
+- LOST REASON always shows in GROUP 4, enabled only for LOS.
+- The other fields stay in OTHER DETAILS.
+- The main PAYMENT DEADLINE is automatic; each instalment is recorded by hand.
+- AGING counts from the payment deadline.
+
+The final plan is in the same file. **Waiting for "build it".**
+
+**Built locally (2026-12-04), not deployed:**
+- **Database:** migration 020 adds the payment deadline (automatic), payment type, % or amount on commission and share lines, client country codes, alias and category (new pick-list). AGING now counts from the payment deadline.
+- **Form:** groups 1–3 side by side, group 4 below, then OTHER DETAILS. The payment, commission / share lines and planned follow-up are saved with the contract.
+- **Elsewhere:** the contract page, the Payments tab, Finance, the contract list (PAYMENT DEADLINE column) and the Excel export are updated.
+- **Checks:** API tests 79 / 79; checked in the browser at 1440 px and 375 px.
+- **Rollback point:** `rollback/2026-12-04-before-contract-form-4-groups`.
+
+Details are in `outputs/contract-form-4-groups-2026-12-04.md`.
+
 ### Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.

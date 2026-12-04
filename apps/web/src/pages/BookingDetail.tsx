@@ -2,9 +2,9 @@ import { Check, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, type BookingDetail, type BookingEvent, type Conflict, type Item, type Status } from '../api';
+import { api, type BookingDetail, type BookingEvent, type Conflict, type Item, type PayType, type Status } from '../api';
 import { useAuth, useHidden } from '../auth';
-import { BookingForm, bookingPayload, clientOf, clientPayload, hasClient } from '../components/BookingForm';
+import { BookingForm, bookingPayload, clientOf, clientPayload, extrasPayload, hasClient, payTypeLabel } from '../components/BookingForm';
 import { ActivityDialog } from '../components/ActivityForm';
 import { ContractDocuments, UploadDialog } from '../components/ContractDocuments';
 import { activityType, CompleteButton } from '../components/CompleteActivity';
@@ -258,7 +258,7 @@ function ProfitCard({ b }: { b: BookingDetail }) {
 function ContractGroups({ b, onEdit }: { b: BookingDetail; onEdit: () => void }) {
   const { can } = useAccess(b);
   const hidden = useHidden();
-  const label = { event: useLabel('event_type'), source: useLabel('source'), lost: useLabel('lost_reason'), branch: useLabel('branch'), design: useLabel('design') };
+  const label = { event: useLabel('event_type'), source: useLabel('source'), lost: useLabel('lost_reason'), branch: useLabel('branch'), design: useLabel('design'), category: useLabel('client_category') };
   const client = clientOf(b);
   const show = (f: Parameters<typeof hidden>[0], node: React.ReactNode) => (hidden(f) ? null : node);
   return (
@@ -288,6 +288,9 @@ function ContractGroups({ b, onEdit }: { b: BookingDetail; onEdit: () => void })
           {show('source', <><dt>{t('Source')}</dt><dd>{label.source(b.source)}</dd></>)}
           {show('owner', <><dt>{t('Account manager')}</dt><dd>{b.owner_name ?? '—'} {b.owner_code && <span className="tag">{b.owner_code}</span>}</dd></>)}
           {show('credit_facility', <><dt>{t('Credit facility')}</dt><dd>{b.credit_facility ? t('Yes') : t('No')}</dd></>)}
+          <dt>{t('PAYMENT DEADLINE')}</dt>
+          <dd>{date(b.payment_deadline)} {b.overdue && <span className="tag danger">{t('Overdue')}</span>}</dd>
+          {show('finance', <><dt>{t('AGING')}</dt><dd>{t('{n} days', { n: b.aging_days ?? 0 })}</dd></>)}
         </dl>
         {!(hidden('contract_value') && hidden('money_received')) && (
           <div className="money-strip">
@@ -323,9 +326,13 @@ function ContractGroups({ b, onEdit }: { b: BookingDetail; onEdit: () => void })
           <dl className="kv kv-wide">
             <dt>{t('First name / contact')}</dt><dd>{client.first_name ?? '—'}</dd>
             <dt>{t('Family name')}</dt><dd>{client.family_name ?? '—'}</dd>
-            <dt>{t('Phone')}</dt><dd>{client.phone ? <a href={`tel:${client.phone}`}>{client.phone}</a> : '—'}</dd>
+            <dt>{t('Number 1')}</dt><dd>{client.phone ? <a href={`tel:${client.phone_cc ?? ''}${client.phone}`}>{[client.phone_cc, client.phone].filter(Boolean).join(' ')}</a> : '—'}</dd>
+            <dt>{t('Number 2')}</dt><dd>{client.mobile2 ? <a href={`tel:${client.mobile2_cc ?? ''}${client.mobile2}`}>{[client.mobile2_cc, client.mobile2].filter(Boolean).join(' ')}</a> : '—'}</dd>
             <dt>{t('Email')}</dt><dd>{client.email ? <a href={`mailto:${client.email}`}>{client.email}</a> : '—'}</dd>
-            <dt>{t('Country / nationality')}</dt><dd>{client.nationality ?? '—'}</dd>
+            <dt>{t('Category')}</dt><dd>{label.category(client.category ?? null)}</dd>
+            <dt>{t('Country')}</dt><dd>{client.country ?? '—'}</dd>
+            <dt>{t('Nationality')}</dt><dd>{client.nationality ?? '—'}</dd>
+            <dt>{t('Alias')}</dt><dd>{client.alias ?? '—'}</dd>
             <dt>{t('Instagram ID')}</dt><dd>{client.social_handle ?? '—'}</dd>
             <dt>{t('Address details')}</dt><dd>{client.address ?? '—'}</dd>
             {b.account_name && <><dt>{t('Company')}</dt><dd>{b.account_name}</dd></>}
@@ -340,7 +347,8 @@ function ContractGroups({ b, onEdit }: { b: BookingDetail; onEdit: () => void })
 function DownPayment({ b }: { b: BookingDetail }) {
   const { can, covering } = useAccess(b);
   const [open, setOpen] = useState(false);
-  const { form, setForm, bind, bindNum } = useForm({ paid_on: today(), amount: null as number | null, reference: null as string | null });
+  const { form, setForm, bind, bindNum } = useForm({ paid_on: today(), amount: null as number | null, reference: null as string | null,
+    pay_type: (b.payments.length ? 'INSTALMENT' : 'DEPOSIT') as PayType });
   const save = useSave(() => api(`/bookings/${b.id}/down-payment`, { body: { ...form, method: 'BANK' } }), [['booking', b.id], ['bookings'], ['receivables']]);
   const deposits = b.payments.filter((p) => p.kind === 'deposit');
   if (!can('sell') || covering) {
@@ -350,12 +358,15 @@ function DownPayment({ b }: { b: BookingDetail }) {
     <div className="stack" style={{ gap: 8 }}>
       {deposits.length > 0 && (
         <ul className="plain-list small">
-          {deposits.map((p) => <li key={p.id}>{date(p.paid_on)} · <strong>{money(p.amount)}</strong>{p.reference ? ` · ${p.reference}` : ''}</li>)}
+          {deposits.map((p) => <li key={p.id}>{date(p.paid_on)} · {t(payTypeLabel(p.pay_type))} · <strong>{money(p.amount)}</strong>{p.reference ? ` · ${p.reference}` : ''}</li>)}
         </ul>
       )}
       {open ? (
         <form className="form-grid" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined, { onSuccess: () => { setOpen(false); setForm((f) => ({ ...f, amount: null, reference: null })); } }); }}>
           <Field label={t('Date received')}><input type="date" required {...bind('paid_on')} /></Field>
+          <Field label={t('Type')}>
+            <select {...bind('pay_type')}>{(['DEPOSIT', 'INSTALMENT', 'FULL'] as const).map((k) => <option key={k} value={k}>{t(payTypeLabel(k))}</option>)}</select>
+          </Field>
           <Field label={t('Amount')}><input required min={0.001} {...bindNum('amount')} /></Field>
           <Field label={t('Reference')}><input {...bind('reference')} placeholder={t('e.g. KNET receipt no.')} /></Field>
           <div className="row" style={{ alignSelf: 'end' }}>
@@ -409,13 +420,14 @@ function EditBooking({ b, onClose }: { b: BookingDetail; onClose: () => void }) 
       <ErrorNote error={statusError ? new Error(statusError) : null} />
       <BookingForm id="edit-booking" initial={b} onDirty={setDirty} onSubmit={(v) => {
         const { status: _s, business_unit_id: _bu, ...rest } = bookingPayload(v);
-        const changed = JSON.stringify(v.contact) !== JSON.stringify(clientOf(b));
+        // The +965 shown in an empty country code is not a change by itself.
+        const changed = JSON.stringify(clientPayload(v.contact) ?? null) !== JSON.stringify(clientPayload(clientOf(b)) ?? null);
         const newStatus = v.status && v.status !== b.status ? v.status : undefined;
         save.reset();
         if (newStatus === 'LOS' && !v.status_reason) { setStatusError(t('A lost reason is required')); return; }
         setStatusError(null);
         save.mutate({
-          booking: { ...rest, followup_notes: v.followup_notes },
+          booking: { ...rest, followup_notes: v.followup_notes, ...extrasPayload(v, b.payouts) },
           client: changed && hasClient(v.contact) ? clientPayload(v.contact) : undefined,
           status: newStatus ? { status: newStatus, reason: v.status_reason, note: v.status_note } : undefined,
         }, { onSuccess: onClose });
@@ -627,13 +639,19 @@ function Money({ b }: { b: BookingDetail }) {
   const { data: lookups } = useLookups();
   const { data: users } = useUsers();
   const inv = [['booking', b.id], ['bookings'], ['receivables'], ['payouts']];
-  const pay = useForm({ paid_on: today(), amount: null as number | null, method: 'BANK', bank_account: null as string | null, reference: null as string | null });
+  const pay = useForm({ paid_on: today(), amount: null as number | null, method: 'BANK', bank_account: null as string | null, reference: null as string | null,
+    pay_type: (b.payments.length ? 'INSTALMENT' : 'DEPOSIT') as PayType });
   const addPayment = useSave(() => api(`/bookings/${b.id}/payments`, { body: pay.form }), inv);
   const delPayment = useSave((id: string) => api(`/payments/${id}`, { method: 'DELETE' }), inv);
-  const po = useForm({ kind: 'commission', payee_name: '', user_id: null as string | null, pct: 10 as number | null });
-  const addPayout = useSave(() => api(`/bookings/${b.id}/payouts`, {
-    body: { ...po.form, pct: (po.form.pct ?? 0) / 100, payee_name: po.form.payee_name || users?.find((u) => u.id === po.form.user_id)?.name },
-  }), inv);
+  // TEAM COMM / SHARE: a % or an amount (customer comment 2026-12-04).
+  const po = useForm({ kind: 'commission', payee_name: '', user_id: null as string | null, mode: 'pct' as 'pct' | 'amount', value: 10 as number | null });
+  const addPayout = useSave(() => {
+    const { mode, value, ...rest } = po.form;
+    return api(`/bookings/${b.id}/payouts`, {
+      body: { ...rest, pct: mode === 'pct' ? (value ?? 0) / 100 : null, fixed_amount: mode === 'amount' ? value ?? 0 : null,
+        payee_name: po.form.payee_name || users?.find((u) => u.id === po.form.user_id)?.name },
+    });
+  }, inv);
   const markPaid = useSave((id: string) => api(`/booking-payouts/${id}`, { method: 'PATCH', body: { status: 'paid' } }), inv);
   const delPayout = useSave((id: string) => api(`/booking-payouts/${id}`, { method: 'DELETE' }), inv);
 
@@ -645,23 +663,26 @@ function Money({ b }: { b: BookingDetail }) {
       <h3>{t("Client payments")}</h3>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>{t("Date")}</th><th>{t("Method")}</th><th>{t("Reference")}</th><th className="num">{t("Amount")}</th><th /></tr></thead>
+          <thead><tr><th>{t("Date")}</th><th>{t("Type")}</th><th>{t("Method")}</th><th>{t("Reference")}</th><th className="num">{t("Amount")}</th><th /></tr></thead>
           <tbody>
-            {b.payments.length === 0 && <tr><td colSpan={5} className="empty">{t("No payments received.")}</td></tr>}
+            {b.payments.length === 0 && <tr><td colSpan={6} className="empty">{t("No payments received.")}</td></tr>}
             {b.payments.map((p) => (
               <tr key={p.id}>
-                <td>{date(p.paid_on)}</td><td>{p.method}{p.bank_account ? ` · ${p.bank_account}` : ''}{p.kind === 'deposit' && <> <span className="tag">{t('Down payment')}</span></>}</td><td>{p.reference ?? '—'}</td>
+                <td>{date(p.paid_on)}</td><td>{t(payTypeLabel(p.pay_type))}</td><td>{p.method}{p.bank_account ? ` · ${p.bank_account}` : ''}{p.kind === 'deposit' && <> <span className="tag">{t('Down payment')}</span></>}</td><td>{p.reference ?? '—'}</td>
                 <td className="num">{money(p.amount)}</td>
                 <td className="num">{can('finance') && <button className="sm ghost danger" onClick={() => confirm(t('Delete payment?')) && delPayment.mutate(p.id)} aria-label={t('Delete')}><X className="ico" aria-hidden /></button>}</td>
               </tr>
             ))}
           </tbody>
-          <tfoot><tr><td colSpan={3}>{hidden('finance') ? t('Received') : <>{t("Paid · outstanding")}{' '}{money(b.outstanding)}</>}</td><td className="num">{money(b.paid)}</td><td /></tr></tfoot>
+          <tfoot><tr><td colSpan={4}>{hidden('finance') ? t('Received') : <>{t("Paid · outstanding")}{' '}{money(b.outstanding)}</>}</td><td className="num">{money(b.paid)}</td><td /></tr></tfoot>
         </table>
       </div>
       {can('finance') && (
         <form className="form-grid" onSubmit={(e) => { e.preventDefault(); addPayment.mutate(undefined, { onSuccess: () => pay.setForm((f) => ({ ...f, amount: null, reference: null })) }); }}>
           <Field label={t("Date")}><input type="date" required {...pay.bind('paid_on')} /></Field>
+          <Field label={t("Type")}>
+            <select {...pay.bind('pay_type')}>{(['DEPOSIT', 'INSTALMENT', 'FULL'] as const).map((k) => <option key={k} value={k}>{t(payTypeLabel(k))}</option>)}</select>
+          </Field>
           <Field label={t("Amount")}><input required {...pay.bindNum('amount')} /></Field>
           <Field label={t("Method")}><LookupSelect options={lookups?.payment_method} value={pay.form.method} onChange={(v) => pay.set('method')(v ?? 'BANK')} /></Field>
           <Field label={t("Bank account")}><LookupSelect options={lookups?.bank_account} value={pay.form.bank_account} onChange={pay.set('bank_account')} /></Field>
@@ -673,7 +694,7 @@ function Money({ b }: { b: BookingDetail }) {
 
       {!hidden('finance') && <>
       <h3 style={{ marginTop: 8 }}>{t("Commission & partner shares")}</h3>
-      <p className="secondary small" style={{ margin: 0 }}>{t("Commission is a % of net profit; shares are a % of what remains after commission.")}</p>
+      <p className="secondary small" style={{ margin: 0 }}>{t("Commission is a % of net profit; shares are a % of what remains after commission.")} {t("Either can also be a fixed amount.")}</p>
       <div className="table-wrap">
         <table>
           <thead><tr><th>{t("Type")}</th><th>{t("Payee")}</th><th className="num">%</th><th className="num">{t("Amount")}</th><th>{t("Status")}</th><th /></tr></thead>
@@ -682,7 +703,7 @@ function Money({ b }: { b: BookingDetail }) {
             {b.payouts.map((p) => (
               <tr key={p.id}>
                 <td>{p.kind === 'commission' ? t("Commission") : t("Share")}</td><td>{p.payee_name}</td>
-                <td className="num">{pct(p.pct, 0)}</td><td className="num">{money(p.amount)}</td>
+                <td className="num">{p.pct == null ? t('Fixed') : pct(p.pct, 0)}</td><td className="num">{money(p.amount)}</td>
                 <td>{p.status === 'paid' ? <><Check className="ico" aria-hidden /> {t('Paid')} {date(p.paid_on)}</> : t("To pay")}</td>
                 <td className="num">{can('finance') && <>
                   {p.status === 'pending' && <button className="sm" onClick={() => markPaid.mutate(p.id)}>{t("Mark paid")}</button>}
@@ -705,7 +726,10 @@ function Money({ b }: { b: BookingDetail }) {
             </select>
           </Field>
           <Field label={t("Payee name")}><input {...po.bind('payee_name')} placeholder={t("If external")} /></Field>
-          <Field label={t("% of base")}><input required min={0} max={100} {...po.bindNum('pct')} /></Field>
+          <Field label={t("% or amount")}>
+            <select {...po.bind('mode')}><option value="pct">%</option><option value="amount">{t('Amount')}</option></select>
+          </Field>
+          <Field label={po.form.mode === 'pct' ? t("% of base") : t("Amount")}><input required min={0} max={po.form.mode === 'pct' ? 100 : undefined} {...po.bindNum('value')} /></Field>
           <div style={{ alignSelf: 'end' }}><button className="primary" disabled={addPayout.isPending || (!po.form.payee_name && !po.form.user_id)}>{t("Add")}</button></div>
           <div className="span-all"><ErrorNote error={addPayout.error} /></div>
         </form>

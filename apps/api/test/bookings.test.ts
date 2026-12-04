@@ -51,6 +51,49 @@ describe('flexible event date (Y / M / D)', () => {
   });
 });
 
+describe('contract form in four groups (customer comment 2026-12-04)', () => {
+  it('works out the payment deadline and aging, and saves payment, commission, share and follow-up with the contract', async () => {
+    const c = await newTenant(app);
+    // PAYMENT DEADLINE: 4 days before the delivery date; 25 days after it with credit facility.
+    const b = (await book(c, {
+      name: 'Four groups', event_y: 2026, event_m: 3, event_d: 10, contract_value: 1000, manual_revenue: 1000, manual_cost: 600,
+      contact: { first_name: 'Sara', phone: '5555 1234', phone_cc: '+965', mobile2: '501234567', mobile2_cc: '+966', alias: '@sara', category: 'BADU' },
+      payment: { paid_on: '2026-01-05', amount: 300, pay_type: 'DEPOSIT', method: 'BANK' },
+      followup: { date: '2026-01-07', todo: 'Send the menu' },
+      payouts: [{ kind: 'commission', payee_name: 'AM', pct: 0.1 }, { kind: 'share', payee_name: 'Partner', fixed_amount: 50 }],
+    })).body;
+    expect(b.payment_deadline).toBe('2026-03-06');
+    expect(b).toMatchObject({ contact_phone_cc: '+965', contact_mobile2: '501234567', contact_mobile2_cc: '+966', contact_alias: '@sara', contact_category: 'BADU' });
+    expect(b.payments).toHaveLength(1);
+    expect(b.payments[0]).toMatchObject({ amount: 300, pay_type: 'DEPOSIT', kind: 'deposit' });
+    expect(b.activities.find((a: any) => a.subject === 'Send the menu')).toMatchObject({ type: 'followup' });
+    // Commission 10% of net profit; the share a fixed 50.
+    const comm = b.payouts.find((p: any) => p.kind === 'commission');
+    const share = b.payouts.find((p: any) => p.kind === 'share');
+    expect(share).toMatchObject({ pct: null, fixed_amount: 50, amount: 50 });
+    expect(b.commission).toBe(comm.amount);
+    expect(b.shares).toBe(50);
+
+    // Credit facility moves the deadline to 25 days after the event.
+    const cf = (await c.patch(`/bookings/${b.id}`, { credit_facility: true })).body;
+    expect(cf.payment_deadline).toBe('2026-04-04');
+
+    // Edit: change the commission to an amount, remove the share, record an instalment.
+    const edited = (await c.patch(`/bookings/${b.id}`, {
+      payouts: [{ id: comm.id, kind: 'commission', payee_name: 'AM', fixed_amount: 20 }, { id: share.id, kind: 'share', remove: true }],
+      payment: { paid_on: '2026-02-01', amount: 200, pay_type: 'INSTALMENT', method: 'CASH' },
+    })).body;
+    expect(edited.payouts).toHaveLength(1);
+    expect(edited.payouts[0]).toMatchObject({ pct: null, fixed_amount: 20, amount: 20 });
+    expect(edited.payments.map((p: any) => p.pay_type)).toEqual(['DEPOSIT', 'INSTALMENT']);
+
+    // A % and an amount together are refused.
+    expect((await c.post(`/bookings/${b.id}/payouts`, { kind: 'share', payee_name: 'X', pct: 0.1, fixed_amount: 5 })).status).toBe(400);
+    // A deadline is only known with the full date.
+    expect((await book(c, { name: 'Year only', event_y: 2027 })).body.payment_deadline).toBeNull();
+  });
+});
+
 describe('finance (daily report formulas)', () => {
   it('computes margin, overheads, net profit, commission, shares and outstanding', async () => {
     const c = await newTenant(app);
@@ -80,7 +123,10 @@ describe('finance (daily report formulas)', () => {
     const paid = (await c.get(`/bookings/${b.id}`)).body;
     expect(paid.outstanding).toBe(0);
     expect(paid.fully_paid_date).toBe('2026-02-20');
-    expect(paid.aging_days).toBe(19);
+    // AGING counts from the PAYMENT DEADLINE (2026-12-04): credit facility → event + 25 days = 2026-02-26,
+    // so paying in full on 2026-02-20 was on time.
+    expect(paid.payment_deadline).toBe('2026-02-26');
+    expect(paid.aging_days).toBe(0);
   });
 
   it('uses manual figures without lines and applies tenant percentages', async () => {

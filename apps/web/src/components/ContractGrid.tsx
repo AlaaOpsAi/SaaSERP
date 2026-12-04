@@ -131,6 +131,9 @@ export function contractColumns(o: { eventLabel: (c: string | null) => string; s
     { id: 'lost_reason', label: 'LOST REASON', kind: 'text', get: (b) => orUndef(b.lost_reason ?? b.cancel_reason) },
     dateCol('decision_due_date', 'DECISION DUE', (b) => b.decision_due_date),
     dateCol('fully_paid_date', 'FULLY PAID', (b) => b.fully_paid_date),
+    // PAYMENT DEADLINE (customer comment 2026-12-04): red when it has passed and the contract is not fully paid.
+    { ...dateCol('payment_deadline', 'PAYMENT DEADLINE', (b) => b.payment_deadline), head: 'PAYMENT\nDEADLINE',
+      cell: (b) => (b.overdue ? <span className="overdue" title={t('Overdue: past the payment deadline and not fully paid.')}>{ymd(b.payment_deadline)}</span> : ymd(b.payment_deadline) || '—') },
     moneyCol('revenue', 'REV', 'finance', (b) => b.revenue),
     moneyCol('cost', 'COST', 'finance', (b) => b.cost),
     { ...moneyCol('gross_margin', 'GROSS MARGIN', 'finance', (b) => b.gross_margin), head: 'GROSS\nMARGIN' },

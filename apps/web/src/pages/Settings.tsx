@@ -777,7 +777,7 @@ const LIST_TYPES: [string, string][] = [
   ['branch', 'Branches'], ['event_type', 'Event types'], ['design', 'Designs'], ['source', 'Lead sources'], ['lost_reason', 'Lost reasons'], ['item_category', 'Line categories'],
   ['setup_style', 'Setup styles'], ['payment_method', 'Payment methods'], ['bank_account', 'Bank accounts'], ['business_type', 'Business types'],
   // CRM (customer workbook, sheet PAR)
-  ['relation', 'Relationships'], ['relation_old', 'Relationships (earlier list)'], ['segment', 'Segments'], ['industry', 'Industries'],
+  ['relation', 'Relationships'], ['relation_old', 'Relationships (earlier list)'], ['segment', 'Segments'], ['client_category', 'Client categories'], ['industry', 'Industries'],
   ['title', 'Titles'], ['contact_mode', 'Contact modes'], ['education', 'Education levels'],
 ];
 

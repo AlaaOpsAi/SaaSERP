@@ -1017,3 +1017,25 @@ button.edit-btn:hover { background: #333; }
 .booking-form input, .booking-form select, .booking-form textarea, .booking-form option { text-transform: none; letter-spacing: normal; }
 /* (10) The totals row is as tall as the search box (its height is measured into --bar-h). */
 .grid-wrap .contract-grid thead .totals-row th { height: var(--bar-h, 34px); box-sizing: border-box; }
+
+/* ---- Customer comment 2026-12-04 (after testing): contract form in four groups ---- */
+/* GROUP 1, 2 and 3 side by side; GROUP 4 under them. A tablet shows 2 + 1 columns, a phone one under another. */
+.modal.wide:has(.booking-form) { width: min(1320px, 100%); }
+.form-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+.form-trio > .form-group { min-width: 0; }
+.form-quad { display: grid; grid-template-columns: 160px 170px minmax(0, 2fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+.line-multi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.line-multi > * { min-width: 0; width: 100%; }
+.payout-line { grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr) 68px 96px; grid-auto-flow: row; }
+.line-phone { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 6px; }
+.line-phone > * { min-width: 0; width: 100%; }
+.paid-list { margin: 0; padding-left: 18px; color: var(--text-2); }
+.booking-form input.overdue, .overdue { color: var(--danger); font-weight: 600; }
+.tag.danger { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+@media (max-width: 1100px) {
+  .form-trio { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-quad { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .form-trio, .form-quad { grid-template-columns: minmax(0, 1fr); }
+}

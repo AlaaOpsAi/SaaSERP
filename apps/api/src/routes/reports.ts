@@ -206,7 +206,7 @@ async function dashboard(db: Db, q: Query) {
 async function receivables(db: Db) {
   const { rows } = await db.query(
     `SELECT b.id, b.booking_no, b.name, b.status, b.event_date, b.event_y, b.event_m, b.event_d, c.name AS contact_name, c.phone AS contact_phone,
-            u.code AS owner_code, f.revenue, f.contract_value, f.paid, f.outstanding, f.aging_days, f.last_paid_on
+            u.code AS owner_code, f.revenue, f.contract_value, f.paid, f.outstanding, f.aging_days, f.last_paid_on, b.payment_deadline
      ${FROM} LEFT JOIN contacts c ON c.id = b.contact_id LEFT JOIN users u ON u.id = b.owner_id
      WHERE f.outstanding > 0
      ORDER BY f.aging_days DESC, f.outstanding DESC`,
@@ -222,7 +222,7 @@ async function receivables(db: Db) {
 
 async function payoutsDue(db: Db) {
   const { rows } = await db.query(
-    `SELECT p.id, p.kind, p.payee_name, p.pct, p.amount, p.status, p.paid_on,
+    `SELECT p.id, p.kind, p.payee_name, p.pct, p.fixed_amount, p.amount, p.status, p.paid_on,
             b.id AS booking_id, b.booking_no, b.name AS booking_name, b.event_date, b.event_y, b.event_m, b.event_d, b.fully_paid_date
      FROM booking_payout_amounts p JOIN bookings b ON b.id = p.booking_id
      WHERE b.status = 'DEF'
@@ -236,7 +236,7 @@ async function exportWorkbook(db: Db, q: Query, hidden: readonly ContractField[]
   const { where, params } = scope(q);
   const { rows } = await db.query(
     `SELECT b.*, bu.code AS bu_code, u.code AS owner_code, c.name AS contact_name, c.phone AS contact_phone,
-            c.email AS contact_email, c.nationality, c.address AS contact_address, c.social_handle,
+            c.email AS contact_email, c.nationality, c.address AS contact_address, c.social_handle, c.alias AS contact_alias, c.category AS contact_category,
             v.name AS venue_name, s.name AS space_name, f.*
      ${FROM}
      JOIN business_units bu ON bu.id = b.business_unit_id
@@ -248,7 +248,7 @@ async function exportWorkbook(db: Db, q: Query, hidden: readonly ContractField[]
     params,
   );
   const payouts = await db.query(
-    `SELECT booking_id, kind, payee_name, pct, amount, status, paid_on FROM booking_payout_amounts ORDER BY created_at`,
+    `SELECT booking_id, kind, payee_name, pct, fixed_amount, amount, status, paid_on FROM booking_payout_amounts ORDER BY created_at`,
   );
   const byBooking = new Map<string, typeof payouts.rows>();
   for (const p of payouts.rows) {
@@ -290,6 +290,8 @@ async function exportWorkbook(db: Db, q: Query, hidden: readonly ContractField[]
     { header: 'PAID', key: 'paid', width: 11 },
     { header: 'FULLY PAID', key: 'fully_paid_date', width: 12 },
     { header: 'CLIENT OUTSTAND.', key: 'outstanding', width: 12 },
+    // Customer comment 2026-12-04: AGING counts from the PAYMENT DEADLINE.
+    { header: 'PAYMENT DEADLINE', key: 'payment_deadline', width: 12 },
     { header: 'AGING DAYS', key: 'aging_days', width: 8 },
     { header: 'SOURCE', key: 'source', width: 10 },
     { header: 'AM', key: 'owner_code', width: 6 },
@@ -309,6 +311,8 @@ async function exportWorkbook(db: Db, q: Query, hidden: readonly ContractField[]
     { header: 'INSTA ID', key: 'social_handle', width: 14 },
     { header: 'CLIENT NAME', key: 'contact_name', width: 20 },
     { header: 'CLIENT PHONE', key: 'contact_phone', width: 12 },
+    { header: 'ALIAS', key: 'contact_alias', width: 14 },
+    { header: 'CATEGORY', key: 'contact_category', width: 10 },
   ];
   for (const r of rows) {
     ws.addRow({
@@ -318,7 +322,7 @@ async function exportWorkbook(db: Db, q: Query, hidden: readonly ContractField[]
       paid_dp: r.paid,
       diff_ctrl: CONFIRMED.includes(r.status) && r.contract_value != null ? Number(r.paid) - Number(r.contract_value) : null,
       payouts: (byBooking.get(r.booking_id) ?? [])
-        .map((p) => `${p.payee_name} ${Math.round(p.pct * 100)}% = ${p.amount} (${p.status})`)
+        .map((p) => `${p.payee_name} ${p.pct == null ? 'fixed' : `${Math.round(p.pct * 100)}%`} = ${p.amount} (${p.status})`)
         .join('; '),
     });
   }

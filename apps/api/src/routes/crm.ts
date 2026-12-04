@@ -63,6 +63,11 @@ const contactSchema = z.object({
   social_handle: text,
   civil_id: text,
   birth_date: date.nullish(),
+  // Contract form GROUP 3 (customer comment 2026-12-04): country codes of the two numbers, ALIAS, CATEGORY.
+  phone_cc: text,
+  mobile2_cc: text,
+  alias: text,
+  category: text,
   ...common,
 });
 

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, download, type Booking, type Conflict, type Me } from '../api';
 import { useAuth, useHidden } from '../auth';
-import { BookingForm, bookingPayload, clientPayload, type BookingFormValues } from '../components/BookingForm';
+import { BookingForm, bookingPayload, clientPayload, extrasPayload, type BookingFormValues } from '../components/BookingForm';
 import {
   ColumnChooser, ColumnFilter, contractColumns, describeFilter, flexRender, type GridColumn, type GridState, metaOf, showValue,
   standardLayout, useContractTable,
@@ -440,7 +440,7 @@ function NewBooking({ onClose, onCreated }: { onClose: () => void; onCreated: (i
   const [pending, setPending] = useState<BookingFormValues | null>(null);
   const [dirty, setDirty] = useState(false);
   const save = useSave((v: { values: BookingFormValues; force?: boolean }) =>
-    api<Booking>('/bookings', { body: { ...bookingPayload(v.values), contact: clientPayload(v.values.contact), force: v.force } }),
+    api<Booking>('/bookings', { body: { ...bookingPayload(v.values), ...extrasPayload(v.values), contact: clientPayload(v.values.contact), force: v.force } }),
     [['bookings'], ['dashboard']]);
   const conflicts: Conflict[] | undefined = (save.error as { details?: { conflicts?: Conflict[] } } | null)?.details?.conflicts;
 

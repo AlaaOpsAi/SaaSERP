@@ -86,6 +86,13 @@ export const DEFAULT_LOOKUPS: Record<string, [code: string, label: string, arabi
   ],
 };
 
+// CATEGORY of the client in the contract form (customer comment 2026-12-04). Later part of the CRM segment.
+DEFAULT_LOOKUPS.client_category = [
+  ['BADU', 'Badu', 'بدو'],
+  ['HATHAR', 'Hathar', 'حضر'],
+  ['CORPORATE', 'Corporate', 'شركات'],
+];
+
 Object.assign(DEFAULT_LOOKUPS, CRM_LOOKUPS);
 
 /**

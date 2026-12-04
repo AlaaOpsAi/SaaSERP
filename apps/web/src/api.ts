@@ -184,6 +184,10 @@ export interface Booking {
   branch: string | null; design: string | null;
   contact_first_name?: string | null; contact_family_name?: string | null; contact_nationality?: string | null;
   contact_address?: string | null; contact_social_handle?: string | null;
+  contact_phone_cc?: string | null; contact_mobile2?: string | null; contact_mobile2_cc?: string | null;
+  contact_country?: string | null; contact_alias?: string | null; contact_category?: string | null;
+  /** PAYMENT DEADLINE (automatic) and whether it has passed while not fully paid. */
+  payment_deadline?: string | null; overdue?: boolean;
   /** DIFF CTRL: money received less the contract value (confirmed bookings). */
   diff_ctrl: number | null;
   fully_paid_date: string | null; currency: string; created_by: string | null;
@@ -211,8 +215,9 @@ export interface Activity {
   booking_no?: string; booking_name?: string; booking_status?: Status; contact_name?: string; contact_phone?: string;
   not_mine?: boolean; completed_by_name?: string | null; completed_on_behalf_of_name?: string | null;
 }
-export interface Payment { id: string; paid_on: string; amount: number; method: string; bank_account: string | null; reference: string | null; kind: 'deposit' | 'payment'; notes: string | null }
-export interface Payout { id: string; kind: 'commission' | 'share'; payee_name: string; pct: number; amount: number; status: 'pending' | 'paid'; paid_on: string | null }
+export interface Payment { id: string; paid_on: string; amount: number; method: string; bank_account: string | null; reference: string | null; kind: 'deposit' | 'payment'; notes: string | null; pay_type: PayType }
+export type PayType = 'DEPOSIT' | 'INSTALMENT' | 'FULL';
+export interface Payout { id: string; kind: 'commission' | 'share'; payee_name: string; user_id?: string | null; pct: number | null; fixed_amount: number | null; amount: number; status: 'pending' | 'paid'; paid_on: string | null }
 export interface Conflict { event_id: string; booking_id: string | null; booking_no: string; booking_name: string; status: Status; space_name: string; start_at: string; end_at: string }
 
 export interface BookingDetail extends Booking {

@@ -9,6 +9,7 @@ import { normalizeEventDate, PERIOD_MONTH, PERIOD_YEAR } from '../lib/eventDate.
 import { redactBooking, stripHidden } from '../lib/fields.js';
 import { bookingOf, logChange, writable } from '../lib/guard.js';
 import { documentsOf, filesOf } from './documents.js';
+import { syncBookingFollowup } from './activities.js';
 import { deleteRow, getRow, insertRow, updateRow } from '../lib/sql.js';
 
 const id = z.object({ id: z.string().uuid() });
@@ -25,6 +26,13 @@ const inlineContact = z.object({
   nationality: z.string().nullish(),
   address: z.string().nullish(),
   social_handle: z.string().nullish(),
+  // GROUP 3 · CLIENT DETAILS (customer comment 2026-12-04): two numbers with country codes, ALIAS, CATEGORY.
+  phone_cc: z.string().trim().nullish(),
+  mobile2: z.string().trim().nullish(),
+  mobile2_cc: z.string().trim().nullish(),
+  country: z.string().nullish(),
+  alias: z.string().nullish(),
+  category: z.string().nullish(),
 }).refine((c) => c.name || c.first_name, { message: 'Client name is required', path: ['first_name'] });
 
 const bookingFields = z.object({
@@ -67,14 +75,49 @@ const bookingFields = z.object({
   currency: z.string().length(3).toUpperCase(),
 });
 
+const payTypes = z.enum(['DEPOSIT', 'INSTALMENT', 'FULL']);
+
+const paymentSchema = z.object({
+  paid_on: date,
+  amount: money.refine((v) => v !== 0, 'Amount cannot be zero'),
+  method: z.string().default('BANK'),
+  bank_account: z.string().nullish(),
+  reference: z.string().nullish(),
+  notes: z.string().nullish(),
+  pay_type: payTypes.default('INSTALMENT'),
+});
+
+/** TEAM COMM / SHARE: a % (0–1) or a fixed amount, never both (customer comment 2026-12-04). */
+const payoutFields = z.object({
+  kind: z.enum(['commission', 'share']),
+  payee_name: z.string().trim().min(1),
+  user_id: z.string().uuid().nullish(),
+  pct: z.number().min(0).max(1).nullish(),
+  fixed_amount: z.number().min(0).nullish(),
+  status: z.enum(['pending', 'paid']).default('pending'),
+  paid_on: date.nullish(),
+});
+const oneOf = (p: { pct?: number | null; fixed_amount?: number | null }) => (p.pct == null) !== (p.fixed_amount == null);
+const payoutSchema = payoutFields.refine(oneOf, { message: 'Give a % or an amount', path: ['pct'] });
+
+/**
+ * What the contract form saves together with the contract (GROUP 2 and GROUP 4):
+ * a payment received, the TEAM COMM / SHARE lines and a planned follow-up (LOG ACTIVITY + TODO).
+ */
+const formExtras = z.object({
+  payment: paymentSchema.pick({ paid_on: true, amount: true, method: true, bank_account: true, pay_type: true }).nullish(),
+  payouts: z.array(payoutFields.partial({ payee_name: true }).extend({ id: z.string().uuid().optional(), remove: z.boolean().optional() })).optional(),
+  followup: z.object({ date, todo: z.string().trim().min(1, 'Write the TODO') }).nullish(),
+});
+
 const bookingCreate = bookingFields.partial().extend({
   name: bookingFields.shape.name,
   // Every new lead starts as ENQ (customer comment 9); TEN and DEF come from its offer and signed copy.
   status: z.literal('ENQ', { message: 'New contracts start as Enquiry (ENQ)' }).default('ENQ'),
   contact: inlineContact.optional(),
   force: z.boolean().optional(),
-});
-const bookingPatch = bookingFields.omit({ business_unit_id: true }).partial();
+}).merge(formExtras);
+const bookingPatch = bookingFields.omit({ business_unit_id: true }).partial().merge(formExtras);
 
 const statusChange = z.object({
   status,
@@ -126,24 +169,6 @@ const itemSchema = z.object({
   sort_order: z.number().int().optional(),
 });
 
-const paymentSchema = z.object({
-  paid_on: date,
-  amount: money.refine((v) => v !== 0, 'Amount cannot be zero'),
-  method: z.string().default('BANK'),
-  bank_account: z.string().nullish(),
-  reference: z.string().nullish(),
-  notes: z.string().nullish(),
-});
-
-const payoutSchema = z.object({
-  kind: z.enum(['commission', 'share']),
-  payee_name: z.string().trim().min(1),
-  user_id: z.string().uuid().nullish(),
-  pct: z.number().min(0).max(1),
-  status: z.enum(['pending', 'paid']).default('pending'),
-  paid_on: date.nullish(),
-});
-
 const SORTS: Record<string, string> = {
   event_date: 'b.event_y ASC NULLS LAST, b.event_m ASC NULLS LAST, b.event_d ASC NULLS LAST',
   '-event_date': 'b.event_y DESC NULLS LAST, b.event_m DESC NULLS LAST, b.event_d DESC NULLS LAST',
@@ -164,6 +189,8 @@ const BOOKING_SELECT = `
          c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email,
          c.customer_no AS customer_no, c.first_name AS contact_first_name, c.family_name AS contact_family_name,
          c.nationality AS contact_nationality, c.address AS contact_address, c.social_handle AS contact_social_handle,
+         c.phone_cc AS contact_phone_cc, c.mobile2 AS contact_mobile2, c.mobile2_cc AS contact_mobile2_cc,
+         c.country AS contact_country, c.alias AS contact_alias, c.category AS contact_category,
          a.name AS account_name,
          v.name AS venue_name, s.name AS space_name,
          f.revenue, f.cost, f.gross_margin, f.margin_pct, f.diff, f.fixed_cost, f.cf_cost,
@@ -173,6 +200,8 @@ const BOOKING_SELECT = `
          -- A confirmed contract without the client's signed copy uploaded.
          (${SIGNED_MISSING}) AS signed_missing,
          ${PAYMENT_SQL} AS payment,
+         -- Past the PAYMENT DEADLINE and not fully paid (customer comment 2026-12-04).
+         (b.status = 'DEF' AND b.payment_deadline < current_date AND f.paid < coalesce(b.contract_value, f.revenue)) AS overdue,
          -- LAST FOLLOWUP: the latest follow-up registered (it can be a planned one), with its text.
          lf.followup_date AS last_followup_at, lf.followup_text AS last_followup_text,
          (SELECT min(a.due_at) FROM activities a WHERE a.booking_id = b.id AND a.type IN ('meeting', 'site_visit')
@@ -269,6 +298,62 @@ function canForce(req: FastifyRequest, force?: boolean) {
   return Boolean(force) && hasRole(req, can.manage);
 }
 
+/**
+ * Save what the contract form sends with the contract: the payment received (money-received right,
+ * never by a delegate), TEAM COMM / SHARE (finance right) and the planned follow-up.
+ */
+async function saveFormExtras(db: Db, req: FastifyRequest, bookingId: string, extras: z.infer<typeof formExtras>) {
+  const { payment, payouts, followup } = extras;
+  const hidden = hiddenFields(req);
+  if (payment) {
+    if (hidden.includes('money_received')) throw forbidden('Money received is not available to your role');
+    if (payment.amount <= 0) throw badRequest('A payment must be more than zero');
+    const ctx = await writable(db, req, bookingId, { money: true });
+    await insertRow(db, 'payments', {
+      ...payment, kind: payment.pay_type === 'DEPOSIT' ? 'deposit' : 'payment', booking_id: bookingId, created_by: req.user.sub,
+    });
+    await syncStatus(db, bookingId, 'money_changed', req.user.sub, ctx.onBehalfOf);
+    await logChange(db, req, ctx, 'payment recorded', { amount: payment.amount, paid_on: payment.paid_on, type: payment.pay_type });
+  }
+  if (payouts?.length) {
+    if (!hasRole(req, can.finance) || hidden.includes('finance')) throw forbidden('Commission and shares need the finance right');
+    const ctx = await writable(db, req, bookingId, { money: true });
+    for (const { id: payoutId, remove, ...p } of payouts) {
+      if (payoutId) {
+        const current = await getRow<{ booking_id: string; status: string }>(db, 'booking_payouts', payoutId, 'Payout');
+        if (current.booking_id !== bookingId) throw badRequest('That line belongs to another contract');
+        if (current.status === 'paid') continue; // paid lines stay as they are
+        if (remove) {
+          await deleteRow(db, 'booking_payouts', payoutId, 'Payout');
+          await logChange(db, req, ctx, 'payout removed');
+          continue;
+        }
+        if (!oneOf(p)) throw badRequest('Give a % or an amount');
+        await updateRow(db, 'booking_payouts', payoutId, { payee_name: p.payee_name, user_id: p.user_id ?? null, pct: p.pct ?? null, fixed_amount: p.fixed_amount ?? null }, 'Payout');
+        await logChange(db, req, ctx, 'payout changed', { payee: p.payee_name });
+      } else if (!remove) {
+        if (!p.payee_name) throw badRequest('Give the name for each commission or share');
+        if (!oneOf(p)) throw badRequest('Give a % or an amount');
+        await insertRow(db, 'booking_payouts', { kind: p.kind, payee_name: p.payee_name, user_id: p.user_id ?? null, pct: p.pct ?? null, fixed_amount: p.fixed_amount ?? null, booking_id: bookingId });
+        await logChange(db, req, ctx, `${p.kind} added`, { payee: p.payee_name });
+      }
+    }
+  }
+  if (followup) {
+    const ctx = await writable(db, req, bookingId);
+    // LOG ACTIVITY + TODO (answer 10): a follow-up planned for the AM, at 10:00 on that day.
+    await db.query(
+      `INSERT INTO activities (tenant_id, booking_id, contact_id, owner_id, type, subject, due_at)
+       SELECT current_tenant_id(), b.id, b.contact_id, coalesce(b.owner_id, $4), 'followup', $3,
+              ($2::date + time '10:00') AT TIME ZONE t.timezone
+       FROM bookings b JOIN tenants t ON t.id = b.tenant_id WHERE b.id = $1`,
+      [bookingId, followup.date, followup.todo, req.user.sub],
+    );
+    await logChange(db, req, ctx, 'followup scheduled', { subject: followup.todo });
+    await syncBookingFollowup(db, bookingId);
+  }
+}
+
 export async function bookingRoutes(app: FastifyInstance) {
   const sell = { preHandler: requireRole(can.sell) };
   const finance = { preHandler: requireRole(can.finance) };
@@ -342,7 +427,7 @@ export async function bookingRoutes(app: FastifyInstance) {
 
   app.post('/bookings', sell, (req, reply) =>
     tx(req, async (db) => {
-      const { contact, force, status: initialStatus, ...parsed } = bookingCreate.parse(req.body);
+      const { contact, force, status: initialStatus, payment, payouts, followup, ...parsed } = bookingCreate.parse(req.body);
       const body = normalizeEventDate(stripHidden(parsed, hiddenFields(req)));
 
       let businessUnitId = body.business_unit_id;
@@ -396,6 +481,7 @@ export async function bookingRoutes(app: FastifyInstance) {
           throw conflict('The function space is already booked for this time', { conflicts });
         }
       }
+      await saveFormExtras(db, req, booking.id, { payment, payouts, followup });
       reply.code(201);
       return redactBooking(await bookingDetail(db, booking.id), hiddenFields(req));
     }),
@@ -404,7 +490,8 @@ export async function bookingRoutes(app: FastifyInstance) {
   app.patch('/bookings/:id', sell, (req) =>
     tx(req, async (db) => {
       const bookingId = id.parse(req.params).id;
-      const body = stripHidden(bookingPatch.parse(req.body), hiddenFields(req));
+      const { payment, payouts, followup, ...parsed } = bookingPatch.parse(req.body);
+      const body = stripHidden(parsed, hiddenFields(req));
       const ctx = await writable(db, req, bookingId);
       assertCanAssign(req, body.owner_id);
       if (body.function_space_id && body.venue_id === undefined) {
@@ -417,6 +504,7 @@ export async function bookingRoutes(app: FastifyInstance) {
       const changed = Object.keys(body).filter((k) => String(before[k] ?? '') !== String((body as Record<string, unknown>)[k] ?? ''));
       if (changed.length) await logChange(db, req, ctx, 'updated', { fields: changed });
       if (changed.includes('contract_value') || changed.includes('manual_revenue')) await syncStatus(db, bookingId, 'money_changed', req.user.sub, ctx.onBehalfOf);
+      await saveFormExtras(db, req, bookingId, { payment, payouts, followup });
       return redactBooking(await bookingDetail(db, bookingId), hiddenFields(req));
     }),
   );
@@ -569,7 +657,8 @@ export async function bookingRoutes(app: FastifyInstance) {
     tx(req, async (db) => {
       const bookingId = id.parse(req.params).id;
       if (hiddenFields(req).includes('money_received')) throw forbidden('Money received is not available to your role');
-      const body = paymentSchema.pick({ paid_on: true, amount: true, method: true, reference: true, notes: true }).parse(req.body);
+      const body = paymentSchema.pick({ paid_on: true, amount: true, method: true, bank_account: true, reference: true, notes: true, pay_type: true })
+        .extend({ pay_type: payTypes.default('DEPOSIT') }).parse(req.body);
       if (body.amount <= 0) throw badRequest('A down payment must be more than zero');
       const ctx = await writable(db, req, bookingId, { money: true });
       const payment = await insertRow(db, 'payments', { ...body, kind: 'deposit', booking_id: bookingId, created_by: req.user.sub });
@@ -617,7 +706,8 @@ export async function bookingRoutes(app: FastifyInstance) {
   app.patch('/booking-payouts/:id', finance, (req) =>
     tx(req, async (db) => {
       const payoutId = id.parse(req.params).id;
-      const body = payoutSchema.partial().parse(req.body);
+      const body = payoutFields.partial().parse(req.body);
+      if (('pct' in body || 'fixed_amount' in body) && !oneOf({ pct: body.pct ?? null, fixed_amount: body.fixed_amount ?? null })) throw badRequest('Give a % or an amount');
       const ctx = await writable(db, req, await bookingOf(db, 'booking_payouts', payoutId, 'Payout'), { money: true });
       if (body.status === 'paid' && body.paid_on === undefined) body.paid_on = new Date().toISOString().slice(0, 10);
       const payout = await updateRow(db, 'booking_payouts', payoutId, body, 'Payout');

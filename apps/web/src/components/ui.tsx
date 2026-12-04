@@ -100,13 +100,13 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, st
   );
 }
 
-export function LookupSelect({ options, value, onChange, placeholder = '—' }: {
-  options: Lookup[] | undefined; value: string | null | undefined; onChange: (v: string | null) => void; placeholder?: string;
+export function LookupSelect({ options, value, onChange, placeholder = '—', disabled }: {
+  options: Lookup[] | undefined; value: string | null | undefined; onChange: (v: string | null) => void; placeholder?: string; disabled?: boolean;
 }) {
   const active = (options ?? []).filter((o) => o.is_active || o.code === value);
   const known = active.some((o) => o.code === value);
   return (
-    <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+    <select value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value || null)}>
       <option value="">{placeholder}</option>
       {value && !known && <option value={value}>{value}</option>}
       {active.map((o) => <option key={o.id} value={o.code}>{lookupLabel(o)}</option>)}

@@ -94,7 +94,7 @@ function PayoutsView() {
                   <td><Link to={`/bookings/${p.booking_id}`}>{p.booking_no}</Link><div className="small secondary">{p.booking_name} · {eventDate(p)}</div></td>
                   <td>{p.kind === 'commission' ? t("Commission") : t("Share")}</td>
                   <td>{p.payee_name}</td>
-                  <td className="num">{pct(p.pct, 0)}</td>
+                  <td className="num">{p.pct == null ? t('Fixed') : pct(p.pct, 0)}</td>
                   <td className="num">{money(p.amount)}</td>
                   <td>{p.fully_paid_date ? <><Check className="ico" aria-hidden /> {date(p.fully_paid_date)}</> : <span className="muted">{t("Not yet")}</span>}</td>
                   <td>{p.status === 'paid' ? <><Check className="ico" aria-hidden /> {t('Paid')} {date(p.paid_on)}</> : t("To pay")}</td>
