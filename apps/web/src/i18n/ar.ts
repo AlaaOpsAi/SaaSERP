@@ -1394,6 +1394,11 @@ const ar: Record<string, string> = {
   "Instalment": "قسط",
   "Full": "دفعة كاملة",
   "Client categories": "فئات العملاء",
+  "OFFER SENT (FILE)": "العرض المرسل (ملف)",
+  "SIGNED COPY (FILE)": "النسخة الموقعة (ملف)",
+  "The offer you sent (PDF or picture). It is attached to the contract.": "العرض الذي أرسلته (PDF أو صورة). يُرفق بالعقد.",
+  "The client's signed offer or contract (PDF or picture). It is attached to the contract.": "العرض أو العقد الموقّع من العميل (PDF أو صورة). يُرفق بالعقد.",
+  "{no} was created as Enquiry, but its status could not be set: {msg}": "تم إنشاء {no} كاستفسار، لكن تعذّر تعيين حالته: {msg}",
 };
 
 export default ar;

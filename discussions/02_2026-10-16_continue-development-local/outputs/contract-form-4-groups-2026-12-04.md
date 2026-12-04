@@ -367,3 +367,26 @@ Questions 8–12 are not answered yet.
   - All 233 client numbers got +965.
   - Client categories (Badu, Hathar, Corporate) were added for each company.
   - 44 signed contracts are past their payment deadline. Those not fully paid now show as overdue, and their AGING counts from the deadline.
+
+## Follow-up (2026-12-04, from the user): STATUS selectable on a new contract
+
+**Request:** a new contract's STATUS was locked to ENQ. It should default to ENQ, with the option to choose another status.
+
+**Choice (the user):** all statuses, with the document uploaded in the form.
+
+**Built locally (not deployed yet):**
+- **New contract:** STATUS offers ENQ (default), TEN, DEF, LOS and CXL.
+  - **TEN:** asks for **OFFER SENT (FILE)**, the offer that was sent (PDF or picture, up to 15 MB, required).
+  - **DEF:** asks for **SIGNED COPY (FILE)**, the client's signed offer or contract.
+  - **LOS:** asks for the LOST REASON in GROUP 4 (required) and the specify text.
+  - **CXL:** asks for the cancellation reason.
+- **On save:**
+  1. The contract is created as ENQ.
+  2. The file is attached (as an offer, or as a signed contract).
+  3. The status is set with the same rules as the contract page's buttons (e.g. a room clash on DEF).
+- **If step 3 is refused:** the contract stays as Enquiry, a message says why, and its page opens.
+- **Edit:** unchanged (the current status and the allowed moves).
+
+**Checked locally:**
+- A new contract chosen as DEF with a PDF opened as **Signed**, with the signed copy under Documents (1).
+- All five statuses are offered; the file line appears for TEN and DEF.

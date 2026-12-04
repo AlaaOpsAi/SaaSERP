@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Activity, Booking, PayType, Payment, Payout, Status } from '../api';
 import { useAuth, useHidden } from '../auth';
 import { useBusinessUnits, useLookups, useUsers, useVenues } from '../hooks';
@@ -31,6 +31,8 @@ export type BookingFormValues = Partial<Booking> & {
   payment_line?: PaymentLine;
   payout_slots?: PayoutSlot[];
   followup_date?: string | null; followup_todo?: string | null;
+  /** New contract chosen as TEN or DEF: the offer sent, or the client's signed copy, attached on save. */
+  status_file?: File | null;
 };
 
 /** What the edit form needs from the contract on top of its fields. */
@@ -119,9 +121,15 @@ export function BookingForm({ initial, isNew, onSubmit, id, onDirty }: {
   const slots = form.payout_slots ?? [];
   const setSlot = (i: number, patch: Partial<PayoutSlot>) => set('payout_slots')(slots.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
-  // STATUS (answer 2): new contracts start as ENQ; later, the current status and the moves allowed from it.
+  // STATUS: ENQ by default. A new contract may start in any status (user request 2026-12-04): TEN and DEF
+  // need the offer or the signed copy, attached here; LOS and CXL need their reason. Later, the current
+  // status and the moves allowed from it.
   const current = (initial?.status ?? 'ENQ') as Status;
-  const statusChoices: Status[] = isNew ? ['ENQ'] : [current, ...TRANSITIONS[current]];
+  const statusChoices: Status[] = isNew ? ['ENQ', 'TEN', 'DEF', 'LOS', 'CXL'] : [current, ...TRANSITIONS[current]];
+  const needsFile = isNew && (form.status === 'TEN' || form.status === 'DEF');
+  const tooBig = Boolean(form.status_file && form.status_file.size > 15 * 1024 * 1024);
+  const fileInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { fileInput.current?.setCustomValidity(tooBig ? t('The file is larger than 15 MB') : ''); }, [tooBig]);
   const losing = form.status === 'LOS' && form.status !== initial?.status;
   const spaces = useMemo(() => venues?.find((v) => v.id === form.venue_id)?.spaces ?? [], [venues, form.venue_id]);
   const deadline = paymentDeadline(form);
@@ -158,11 +166,21 @@ export function BookingForm({ initial, isNew, onSubmit, id, onDirty }: {
             )}
             {!hidden('branch') && <Line label={t('BRANCH')}><LookupSelect options={lookups?.branch} value={form.branch} onChange={set('branch')} /></Line>}
             <Line label={t('STATUS')}>
-              <select value={form.status ?? 'ENQ'} disabled={isNew}
+              <select value={form.status ?? 'ENQ'}
                 onChange={(e) => { set('status')(e.target.value as Status); set('status_reason')(null); set('status_note')(null); }}>
                 {statusChoices.map((st) => <option key={st} value={st}>{st} · {statusLabel(st)}</option>)}
               </select>
             </Line>
+            {needsFile && (
+              <Line label={form.status === 'TEN' ? t('OFFER SENT (FILE)') : t('SIGNED COPY (FILE)')}>
+                <input ref={fileInput} type="file" required accept="application/pdf,image/jpeg,image/png"
+                  onChange={(e) => set('status_file')(e.target.files?.[0] ?? null)} />
+              </Line>
+            )}
+            {needsFile && <span className="small muted">{form.status === 'TEN'
+              ? t('The offer you sent (PDF or picture). It is attached to the contract.')
+              : t("The client's signed offer or contract (PDF or picture). It is attached to the contract.")}</span>}
+            {tooBig && <span className="small" style={{ color: 'var(--danger)' }}>{t('The file is larger than 15 MB')}</span>}
             {form.status === 'CXL' && form.status !== initial?.status && (
               <Line label={t('Cancellation reason')}><input required value={form.status_reason ?? ''} onChange={(e) => set('status_reason')(e.target.value || null)} /></Line>
             )}

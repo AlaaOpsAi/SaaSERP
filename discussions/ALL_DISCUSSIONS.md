@@ -2616,6 +2616,11 @@ Details are in `outputs/contract-form-4-groups-2026-12-04.md`.
 - 233 client numbers got +965.
 - 44 signed contracts are past their payment deadline.
 
+**Follow-up (2026-12-04): STATUS selectable on a new contract.** Built locally, not deployed.
+- ENQ is the default; TEN, DEF, LOS and CXL can also be chosen.
+- TEN / DEF ask for the offer or signed copy in the form, attached on save. LOS / CXL ask for their reason.
+- The contract is created as ENQ, then the file is attached and the status set with the usual rules.
+
 ### Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.

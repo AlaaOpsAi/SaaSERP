@@ -439,12 +439,32 @@ function NewBooking({ onClose, onCreated }: { onClose: () => void; onCreated: (i
   const { can } = useAuth();
   const [pending, setPending] = useState<BookingFormValues | null>(null);
   const [dirty, setDirty] = useState(false);
-  const save = useSave((v: { values: BookingFormValues; force?: boolean }) =>
-    api<Booking>('/bookings', { body: { ...bookingPayload(v.values), ...extrasPayload(v.values), contact: clientPayload(v.values.contact), force: v.force } }),
-    [['bookings'], ['dashboard']]);
+  const save = useSave(async (v: { values: BookingFormValues; force?: boolean }) => {
+    const b = await api<Booking>('/bookings', { body: { ...bookingPayload(v.values), ...extrasPayload(v.values), contact: clientPayload(v.values.contact), force: v.force } });
+    // A new contract may start in another status (user request 2026-12-04). It is created as ENQ; then the offer
+    // or signed copy is attached and the status set, with the same rules as the contract page. If that step is
+    // refused, the contract exists as ENQ: the message says so and its page opens.
+    const to = v.values.status;
+    if (to && to !== 'ENQ') {
+      try {
+        if (v.values.status_file && (to === 'TEN' || to === 'DEF')) {
+          const form = new FormData();
+          form.append('file', v.values.status_file);
+          await api(`/bookings/${b.id}/files?kind=${to === 'TEN' ? 'offer' : 'signed_contract'}`, { form });
+        }
+        await api(`/bookings/${b.id}/status`, {
+          body: { status: to, reason: v.values.status_reason || undefined, note: to === 'LOS' && v.values.status_note ? v.values.status_note : undefined, force: v.force },
+        });
+      } catch (e) {
+        alert(t('{no} was created as Enquiry, but its status could not be set: {msg}', { no: b.booking_no, msg: (e as Error).message }));
+      }
+    }
+    return b;
+  }, [['bookings'], ['dashboard']]);
   const conflicts: Conflict[] | undefined = (save.error as { details?: { conflicts?: Conflict[] } } | null)?.details?.conflicts;
 
   const submit = (values: BookingFormValues, force = false) => {
+    if (values.status === 'LOS' && !values.status_reason) { alert(t('A lost reason is required')); return; }
     setPending(values);
     save.mutate({ values, force }, { onSuccess: (b) => onCreated(b.id) });
   };
