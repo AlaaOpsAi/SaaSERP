@@ -143,7 +143,7 @@ Also: field titles exactly as the customer wrote them, in capitals.
 
 **Request:** titles on top of each field (like ENQUIRY DATE) instead of on the left, and every field title always in capitals.
 
-**Built, not yet committed or deployed:**
+**Built and deployed (commit `eed2eb9`):**
 - In GROUP 1 and GROUP 2 the title now sits above its field; the two columns stay side by side.
 - Every field title in the contract form (GROUP 1 / 2, OTHER DETAILS, Follow-up, Client) shows in capitals. Only the titles change case: typed and chosen values stay as they are. Arabic is unaffected.
 - The section headings ("Contract & payment details", "Follow-up details", "Client details") are not field titles and were left as they are.
