@@ -70,7 +70,7 @@ export function BookingForm({ initial, isNew, onSubmit, id, onDirty }: {
   const spaces = useMemo(() => venues?.find((v) => v.id === form.venue_id)?.spaces ?? [], [venues, form.venue_id]);
 
   return (
-    <form id={id} className="stack" onSubmit={(e) => { e.preventDefault(); onSubmit(form); }}>
+    <form id={id} className="stack booking-form" onSubmit={(e) => { e.preventDefault(); onSubmit(form); }}>
       {/* Customer comment 2026-12-04: GROUP 1 and GROUP 2, each one column of lines, titles as the customer wrote them. */}
       <section className="form-group">
         <h3>{t('Contract & payment details')}</h3>

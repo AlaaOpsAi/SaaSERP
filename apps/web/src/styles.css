@@ -1002,3 +1002,18 @@ button.edit-btn:hover { background: #333; }
   /* On a phone the title sits above its field, so the field (e.g. Y | M | D) gets the full width. */
   .form-line { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
+/* (8) The column headers are framed above and below by the same 1 px line as the search box and
+   buttons of the CONTRACTS bar. (Lines drawn inside the sticky cells so they stay while scrolling.) */
+.grid-wrap .contract-grid thead .names-row th {
+  border-bottom: none;
+  box-shadow: inset 0 1px 0 var(--border-strong), inset 0 -1px 0 var(--border-strong), inset -1px 0 0 var(--border);
+}
+/* (9) Contract form: each title sits on top of its field (like ENQUIRY DATE), and every field
+   title is in capitals. Only the titles change case: what is typed or chosen stays as it is. */
+.booking-form .form-line { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.booking-form .form-lines { gap: 12px; }
+.booking-form .field, .booking-form .form-line-label, .booking-form .check { text-transform: uppercase; letter-spacing: 0.02em; }
+.booking-form .form-line-label { font-size: 12px; font-weight: 550; color: var(--text-2); }
+.booking-form input, .booking-form select, .booking-form textarea, .booking-form option { text-transform: none; letter-spacing: normal; }
+/* (10) The totals row is as tall as the search box (its height is measured into --bar-h). */
+.grid-wrap .contract-grid thead .totals-row th { height: var(--bar-h, 34px); box-sizing: border-box; }

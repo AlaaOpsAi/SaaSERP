@@ -1,6 +1,6 @@
 # SaaSERP — all discussions
 
-_Built 2026-12-03 by `npm run discussions` from the discussion folders. Don't edit this file by hand: edit the folder's `discussion.md` and run the script again._
+_Built 2026-12-04 by `npm run discussions` from the discussion folders. Don't edit this file by hand: edit the folder's `discussion.md` and run the script again._
 
 ## Index
 
@@ -2560,6 +2560,11 @@ Review, recommended layout, recommendations and 5 questions: `outputs/contract-f
 **Answers (2026-12-04):** 1 COMPANY read-only on edit (OK); 2 STATUS a drop-down; 3 DEADLINE is the event date; 4 ignore payment for now; 5 other fields in a new group for now. Field titles exactly as received, in capitals. Plan in the same file.
 
 **Built and deployed to sell-x.co (2026-12-04, commit `dd80499`, backup `saaserp-20261203-212009.dump` first):** GROUP 1 / GROUP 2 as title | field lines in a wide window; COMPANY read-only on edit; STATUS drop-down (ENQ only when new; allowed moves on edit, with reasons for LOS / CXL; server rules apply); OTHER DETAILS group for the rest; no payment field. Rollback point `rollback/2026-12-04-before-contract-form-groups`. Details and checks in `outputs/contract-form-groups-2026-12-04.md`.
+
+**Follow-up (2026-12-04), built, not yet committed or deployed:**
+- **Contract list:** the column headers are framed above and below by the same 1 px line as the search box and buttons of the CONTRACTS bar (it was 2 px below only).
+- **Contract form:** titles on top of each field, and every field title in capitals.
+- **Totals row:** exactly as tall as the search box, on any screen, font or spacing setting. It is measured from the search box (`--bar-h`), not fixed at 34 px. Tested with the search box at 29.75, 33.75 and 47.75 px; the totals row matched each time.
 
 ### Local test setup used
 

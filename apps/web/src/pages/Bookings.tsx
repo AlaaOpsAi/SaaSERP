@@ -66,6 +66,19 @@ export function Bookings() {
   const eventLabel = useLabel('event_type');
   const sourceLabel = useLabel('source');
   const wrap = useRef<HTMLDivElement>(null);
+  const searchBox = useRef<HTMLInputElement>(null);
+  // The totals row is exactly as tall as the search box (user request 2026-12-04), on any screen,
+  // font or spacing setting: it follows the box's measured height.
+  useLayoutEffect(() => {
+    const box = searchBox.current;
+    const table = wrap.current;
+    if (!box || !table) return;
+    const sync = () => table.style.setProperty('--bar-h', `${box.getBoundingClientRect().height}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(box, { box: 'border-box' });
+    return () => ro.disconnect();
+  }, []);
 
   const filter = (k: string) => params.get(k) ?? '';
   const setFilter = (k: string, v: string) => {
@@ -272,7 +285,7 @@ export function Bookings() {
         {/* The title at the start of the line, the buttons together at its end (user request 2026-11-19). */}
         <div className="contracts-actions">
         {can('sell') && <button className="primary" onClick={() => setCreating(true)}>{t('NEW CONTRACT')}</button>}
-        <input type="search" className="contracts-search" placeholder={t('Search anything in the list…')} value={state.search ?? ''}
+        <input ref={searchBox} type="search" className="contracts-search" placeholder={t('Search anything in the list…')} value={state.search ?? ''}
           onChange={(e) => set({ search: e.target.value })} aria-label={t('Search')} title={t('Every word must appear somewhere in the contract, in any column')} />
         {me?.rights.export && (
           <span className="export-group">
