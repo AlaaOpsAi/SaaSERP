@@ -374,7 +374,7 @@ Questions 8–12 are not answered yet.
 
 **Choice (the user):** all statuses, with the document uploaded in the form.
 
-**Built locally (not deployed yet):**
+**Built and deployed to sell-x.co (commit `4f7ba8c`, backup `saaserp-20261204-190940.dump` first; no database change):**
 - **New contract:** STATUS offers ENQ (default), TEN, DEF, LOS and CXL.
   - **TEN:** asks for **OFFER SENT (FILE)**, the offer that was sent (PDF or picture, up to 15 MB, required).
   - **DEF:** asks for **SIGNED COPY (FILE)**, the client's signed offer or contract.

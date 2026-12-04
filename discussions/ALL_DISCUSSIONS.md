@@ -2616,7 +2616,7 @@ Details are in `outputs/contract-form-4-groups-2026-12-04.md`.
 - 233 client numbers got +965.
 - 44 signed contracts are past their payment deadline.
 
-**Follow-up (2026-12-04): STATUS selectable on a new contract.** Built locally, not deployed.
+**Follow-up (2026-12-04): STATUS selectable on a new contract.** Deployed to sell-x.co (commit `4f7ba8c`, backup `saaserp-20261204-190940.dump` first; no database change).
 - ENQ is the default; TEN, DEF, LOS and CXL can also be chosen.
 - TEN / DEF ask for the offer or signed copy in the form, attached on save. LOS / CXL ask for their reason.
 - The contract is created as ENQ, then the file is attached and the status set with the usual rules.
