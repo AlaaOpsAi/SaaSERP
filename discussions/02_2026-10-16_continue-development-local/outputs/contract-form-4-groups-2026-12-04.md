@@ -1,6 +1,6 @@
 # Customer comment (2026-12-04, after testing): NEW CONTRACT form in four groups
 
-Date: 2026-12-04 · Status: **built locally, not deployed; rollback point `rollback/2026-12-04-before-contract-form-4-groups`**
+Date: 2026-12-04 · Status: **live on sell-x.co (commit `fbbd9fa`); rollback point `rollback/2026-12-04-before-contract-form-4-groups`**
 
 ## What the customer asked
 
@@ -354,3 +354,16 @@ Questions 8–12 are not answered yet.
   - one save recorded a Deposit of 250, TEAM COMM 1 Ahmad 5 %, SHARE 1 "Partner A" 40 KWD fixed, both numbers (+965 / +966), category Hathar, alias, and a follow-up on 10 Dec at 10:00;
   - reopening showed the saved lines, and the next payment type was Instalment.
 - **Phone (375 px):** one column, no sideways scrolling.
+
+## Deployed to sell-x.co (2026-12-04, commit `fbbd9fa`)
+
+**Before:** backup `saaserp-20261204-184808.dump` plus uploads (server clock UTC).
+
+**Result:**
+- Migration 020 applied; the app is up and the live build contains the new form.
+- **Live data after the migration:**
+  - The 121 contracts with a full event date have a payment deadline; the other 76 have none until their date is complete.
+  - All 37 existing payments were receipts (none recorded as down payments), so all became **Instalment**. Any that were really deposits can be changed by finance.
+  - All 233 client numbers got +965.
+  - Client categories (Badu, Hathar, Corporate) were added for each company.
+  - 44 signed contracts are past their payment deadline. Those not fully paid now show as overdue, and their AGING counts from the deadline.

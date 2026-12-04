@@ -2609,6 +2609,13 @@ The final plan is in the same file. **Waiting for "build it".**
 
 Details are in `outputs/contract-form-4-groups-2026-12-04.md`.
 
+**Deployed to sell-x.co (2026-12-04, commit `fbbd9fa`):**
+- Backup `saaserp-20261204-184808.dump` taken first; migration 020 applied.
+- 121 contracts have a payment deadline.
+- The 37 existing payments became Instalment (none were down payments).
+- 233 client numbers got +965.
+- 44 signed contracts are past their payment deadline.
+
 ### Local test setup used
 
 - Docker Desktop started; `docker compose up -d db` (Postgres on port 5433), migrations 008–009 applied and demo data seeded.
